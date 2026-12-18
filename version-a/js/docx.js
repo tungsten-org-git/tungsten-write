@@ -73,6 +73,25 @@ function paragraph(runs, { style, indent, border } = {}) {
   return `<w:p>${pPr.length ? `<w:pPr>${pPr.join('')}</w:pPr>` : ''}${runs}</w:p>`;
 }
 
+function tableXml(block) {
+  const columns = Math.max(1, block.header.length);
+  const totalWidth = 9026; // A4 text width with 1 inch margins, in twips.
+  const colWidth = Math.floor(totalWidth / columns);
+  const borders = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']
+    .map((side) => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="999999"/>`).join('');
+  const cellXml = (text, header, column) => {
+    const align = block.align[column];
+    const jc = align === 'center' ? 'center' : align === 'right' ? 'right' : 'left';
+    const runs = header ? `<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${xmlEscape(text)}</w:t></w:r>` : runsXml(text);
+    return `<w:tc><w:tcPr><w:tcW w:w="${colWidth}" w:type="dxa"/></w:tcPr>`
+      + `<w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="${jc}"/></w:pPr>${runs}</w:p></w:tc>`;
+  };
+  const headerRow = `<w:tr><w:trPr><w:tblHeader/></w:trPr>${block.header.map((cell, index) => cellXml(cell, true, index)).join('')}</w:tr>`;
+  const bodyRows = block.rows.map((row) => `<w:tr>${row.map((cell, index) => cellXml(cell, false, index)).join('')}</w:tr>`).join('');
+  const grid = Array.from({ length: columns }, () => `<w:gridCol w:w="${colWidth}"/>`).join('');
+  return `<w:tbl><w:tblPr><w:tblW w:w="${colWidth * columns}" w:type="dxa"/><w:tblBorders>${borders}</w:tblBorders><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${headerRow}${bodyRows}</w:tbl>`;
+}
+
 function blocksToXml(markdown) {
   const out = [];
   for (const block of parseBlocks(markdown)) {
@@ -89,6 +108,8 @@ function blocksToXml(markdown) {
       }
     } else if (block.type === 'hr') {
       out.push(paragraph('', { border: true }));
+    } else if (block.type === 'table') {
+      out.push(tableXml(block));
     } else if (block.type === 'list') {
       block.items.forEach((item, index) => {
         const marker = block.ordered ? `${index + 1}. ` : '• ';

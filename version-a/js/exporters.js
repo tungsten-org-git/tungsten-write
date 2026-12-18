@@ -35,6 +35,7 @@ hr { border: 0; border-top: 1px solid #e3dccf; margin: 2em 0; }
 ul, ol { padding-left: 1.4em; margin: 0 0 1em; } li { margin: 0.25em 0; }
 li.task { list-style: none; margin-left: -1.3em; }
 table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+.table-wrap { overflow-x: auto; }
 th, td { border: 1px solid #e3dccf; padding: 6px 10px; text-align: left; }
 @media print { body { max-width: none; padding: 0; background: #fff; color: #000; } a { color: #000; } }
 `;

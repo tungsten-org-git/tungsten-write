@@ -252,9 +252,9 @@ html.translit-hidden .translit { display: none !important; }
   border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
 }
 .topbar__menu { display: none; }
-.topbar__brand { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; font-family: var(--font-display); font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+.topbar__brand { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-display); font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
 .topbar__brand::before { content: ""; width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--primary); transform: rotate(45deg); }
-.topbar__title { font-family: var(--font-display); font-size: 1.04rem; font-weight: 700; letter-spacing: -0.01em; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar__title { flex: 1 1 auto; min-width: 0; font-family: var(--font-display); font-size: 1.04rem; font-weight: 700; letter-spacing: -0.01em; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar__actions { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; }
 .topbar__divider { width: 1px; height: 22px; background: var(--line-strong); margin: 0 0.15rem; opacity: 0.7; }
 
@@ -566,7 +566,8 @@ html.translit-hidden .translit { display: none !important; }
 .markdown-body pre code { padding: 0; background: none; font-size: 0.84em; line-height: 1.6; }
 .markdown-body hr { margin: 1.6em 0; border: 0; border-top: 1px solid var(--line); }
 .markdown-body img { max-width: 100%; height: auto; margin: 0.6em 0; border-radius: 12px; }
-.markdown-body table { width: 100%; border-collapse: collapse; margin: 0 0 1em; font-size: 0.9em; }
+.markdown-body .table-wrap { margin: 0 0 1em; overflow-x: auto; }
+.markdown-body table { width: 100%; border-collapse: collapse; margin: 0; font-size: 0.9em; }
 .markdown-body th, .markdown-body td { padding: 0.4rem 0.6rem; border: 1px solid var(--line); text-align: left; }
 
 /* Preview hidden */
@@ -609,6 +610,9 @@ body.focus-mode .editor-input { padding: 0; font-family: var(--font-display); fo
   .write-head { gap: 0.5rem; }
   .write-title { font-size: 1.45rem; }
   .export-btn { padding: 0.34rem 0.45rem; }
+  .topbar__brand { display: none; }
+  .topbar__title { flex: 1 1 auto; min-width: 0; }
+  .topbar__actions { flex: none; }
 }
 
 /* ---------- Print / PDF ---------- */
@@ -1138,6 +1142,51 @@ ${document.documentElement.outerHTML}`;
   var LIST_RE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
   var HEADING_RE = /^(#{1,6})\s+(.*)$/;
   var HR_RE = /^(\*\s*){3,}$|^(-\s*){3,}$|^(_\s*){3,}$/;
+  var TABLE_SEP_CELL_RE = /^:?-+:?$/;
+  function splitTableRow(line) {
+    let text = String(line || "").trim();
+    if (text.startsWith("|")) text = text.slice(1);
+    if (text.endsWith("|") && !text.endsWith("\\|")) text = text.slice(0, -1);
+    const cells = [];
+    let cell = "";
+    for (let i = 0; i < text.length; i += 1) {
+      const char = text[i];
+      if (char === "\\" && text[i + 1] === "|") {
+        cell += "|";
+        i += 1;
+        continue;
+      }
+      if (char === "|") {
+        cells.push(cell.trim());
+        cell = "";
+        continue;
+      }
+      cell += char;
+    }
+    cells.push(cell.trim());
+    return cells;
+  }
+  function tableAlignments(line) {
+    if (!String(line || "").includes("|")) return null;
+    const cells = splitTableRow(line);
+    if (!cells.length || !cells.every((cell) => TABLE_SEP_CELL_RE.test(cell))) return null;
+    return cells.map((cell) => {
+      const left = cell.startsWith(":");
+      const right = cell.endsWith(":");
+      if (left && right) return "center";
+      if (right) return "right";
+      if (left) return "left";
+      return null;
+    });
+  }
+  function isTableStart(lines, index) {
+    if (index + 1 >= lines.length) return false;
+    const header = lines[index];
+    if (!header.includes("|")) return false;
+    const align = tableAlignments(lines[index + 1]);
+    if (!align) return false;
+    return splitTableRow(header).length === align.length;
+  }
   function parseBlocks(markdown) {
     const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
     const blocks = [];
@@ -1180,6 +1229,19 @@ ${document.documentElement.outerHTML}`;
         blocks.push({ type: "quote", text: quote.join("\n") });
         continue;
       }
+      if (isTableStart(lines, index)) {
+        const header = splitTableRow(line);
+        const align = tableAlignments(lines[index + 1]);
+        index += 2;
+        const rows = [];
+        while (index < lines.length && lines[index].trim() && lines[index].includes("|")) {
+          const cells = splitTableRow(lines[index]);
+          rows.push(header.map((_, column) => cells[column] ?? ""));
+          index += 1;
+        }
+        blocks.push({ type: "table", align, header, rows });
+        continue;
+      }
       if (LIST_RE.test(line)) {
         const items = [];
         while (index < lines.length && LIST_RE.test(lines[index])) {
@@ -1201,13 +1263,19 @@ ${document.documentElement.outerHTML}`;
       const paragraph2 = [];
       while (index < lines.length && lines[index].trim()) {
         const current = lines[index];
-        if (paragraph2.length && (HEADING_RE.test(current) || LIST_RE.test(current) || /^\s*```/.test(current) || /^\s*>\s?/.test(current) || HR_RE.test(current.trim()))) break;
+        if (paragraph2.length && (HEADING_RE.test(current) || LIST_RE.test(current) || /^\s*```/.test(current) || /^\s*>\s?/.test(current) || HR_RE.test(current.trim()) || isTableStart(lines, index))) break;
         paragraph2.push(current.trim());
         index += 1;
       }
       blocks.push({ type: "paragraph", text: paragraph2.join("\n") });
     }
     return blocks;
+  }
+  function renderTable(block) {
+    const alignAttr = (index) => block.align[index] ? ` style="text-align:${block.align[index]}"` : "";
+    const head = block.header.map((cell, index) => `<th${alignAttr(index)}>${renderInline(cell)}</th>`).join("");
+    const body = block.rows.map((row) => `<tr>${row.map((cell, index) => `<td${alignAttr(index)}>${renderInline(cell)}</td>`).join("")}</tr>`).join("");
+    return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
   }
   function renderList(block) {
     const tag = block.ordered ? "ol" : "ul";
@@ -1225,6 +1293,7 @@ ${document.documentElement.outerHTML}`;
       if (block.type === "heading") return `<h${block.level}>${renderInline(block.text)}</h${block.level}>`;
       if (block.type === "paragraph") return `<p>${renderInline(block.text).replace(/\n/g, "<br>")}</p>`;
       if (block.type === "list") return renderList(block);
+      if (block.type === "table") return renderTable(block);
       if (block.type === "code") return `<pre><code>${escapeHtml(block.text)}</code></pre>`;
       if (block.type === "quote") return `<blockquote>${renderInline(block.text).replace(/\n/g, "<br>")}</blockquote>`;
       if (block.type === "hr") return "<hr>";
@@ -1326,6 +1395,22 @@ ${document.documentElement.outerHTML}`;
     if (border) pPr.push('<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="999999"/></w:pBdr>');
     return `<w:p>${pPr.length ? `<w:pPr>${pPr.join("")}</w:pPr>` : ""}${runs}</w:p>`;
   }
+  function tableXml(block) {
+    const columns = Math.max(1, block.header.length);
+    const totalWidth = 9026;
+    const colWidth = Math.floor(totalWidth / columns);
+    const borders = ["top", "left", "bottom", "right", "insideH", "insideV"].map((side) => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="999999"/>`).join("");
+    const cellXml = (text, header, column) => {
+      const align = block.align[column];
+      const jc = align === "center" ? "center" : align === "right" ? "right" : "left";
+      const runs = header ? `<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${xmlEscape(text)}</w:t></w:r>` : runsXml(text);
+      return `<w:tc><w:tcPr><w:tcW w:w="${colWidth}" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="${jc}"/></w:pPr>${runs}</w:p></w:tc>`;
+    };
+    const headerRow = `<w:tr><w:trPr><w:tblHeader/></w:trPr>${block.header.map((cell, index) => cellXml(cell, true, index)).join("")}</w:tr>`;
+    const bodyRows = block.rows.map((row) => `<w:tr>${row.map((cell, index) => cellXml(cell, false, index)).join("")}</w:tr>`).join("");
+    const grid = Array.from({ length: columns }, () => `<w:gridCol w:w="${colWidth}"/>`).join("");
+    return `<w:tbl><w:tblPr><w:tblW w:w="${colWidth * columns}" w:type="dxa"/><w:tblBorders>${borders}</w:tblBorders><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${headerRow}${bodyRows}</w:tbl>`;
+  }
   function blocksToXml(markdown) {
     const out = [];
     for (const block of parseBlocks(markdown)) {
@@ -1342,6 +1427,8 @@ ${document.documentElement.outerHTML}`;
         }
       } else if (block.type === "hr") {
         out.push(paragraph("", { border: true }));
+      } else if (block.type === "table") {
+        out.push(tableXml(block));
       } else if (block.type === "list") {
         block.items.forEach((item, index) => {
           const marker = block.ordered ? `${index + 1}. ` : "\u2022 ";
@@ -1514,6 +1601,7 @@ hr { border: 0; border-top: 1px solid #e3dccf; margin: 2em 0; }
 ul, ol { padding-left: 1.4em; margin: 0 0 1em; } li { margin: 0.25em 0; }
 li.task { list-style: none; margin-left: -1.3em; }
 table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+.table-wrap { overflow-x: auto; }
 th, td { border: 1px solid #e3dccf; padding: 6px 10px; text-align: left; }
 @media print { body { max-width: none; padding: 0; background: #fff; color: #000; } a { color: #000; } }
 `;

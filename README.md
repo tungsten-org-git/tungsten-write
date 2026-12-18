@@ -19,7 +19,7 @@ A lightweight, browser-only Markdown editor with a live rich preview, instant lo
 
 ## Features
 
-- **Markdown editor + live rich preview** — headings, bold, italic, strikethrough, inline code, fenced code blocks, links, images, blockquotes, ordered and unordered lists, task lists and horizontal rules. Preview updates as you type.
+- **Markdown editor + live rich preview** — headings, bold, italic, strikethrough, inline code, fenced code blocks, links, images, blockquotes, ordered and unordered lists, task lists, tables and horizontal rules. Preview updates as you type.
 - **Word, character and reading-time counter** — live under the editor.
 - **Instant autosave + document sidebar** — every keystroke saves to `localStorage` (debounced 250 ms, flushed on tab hide and unload). Create, switch and delete documents from the sidebar.
 - **Focus / Zen mode** — `?mode=focus` hides the sidebar, top bar and preview, centers the writing area and adds a floating exit button (`Esc` also exits).
@@ -27,7 +27,7 @@ A lightweight, browser-only Markdown editor with a live rich preview, instant lo
   - `.md` — raw Markdown.
   - `.html` — standalone, styled, print-friendly HTML file.
   - `.pdf` — print-ready via `@media print` and the browser print dialog (choose "Save as PDF").
-  - `.docx` — minimal valid OOXML Word document built in pure JavaScript (uncompressed ZIP + CRC32, `word/document.xml`, `word/styles.xml`, core properties).
+  - `.docx` — minimal valid OOXML Word document built in pure JavaScript (uncompressed ZIP + CRC32, `word/document.xml`, `word/styles.xml`, core properties). Markdown tables export as real Word tables with a bold header row.
 - **Offline PWA** — service worker caches the whole app, plus a "Download Offline HTML" button that saves the single-file app.
 - **Dark and light themes**, shared Tungsten design tokens and 48px top bar.
 

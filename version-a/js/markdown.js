@@ -44,6 +44,46 @@ export function renderInline(source) {
 const LIST_RE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
 const HEADING_RE = /^(#{1,6})\s+(.*)$/;
 const HR_RE = /^(\*\s*){3,}$|^(-\s*){3,}$|^(_\s*){3,}$/;
+const TABLE_SEP_CELL_RE = /^:?-+:?$/;
+
+function splitTableRow(line) {
+  let text = String(line || '').trim();
+  if (text.startsWith('|')) text = text.slice(1);
+  if (text.endsWith('|') && !text.endsWith('\\|')) text = text.slice(0, -1);
+  const cells = [];
+  let cell = '';
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    if (char === '\\' && text[i + 1] === '|') { cell += '|'; i += 1; continue; }
+    if (char === '|') { cells.push(cell.trim()); cell = ''; continue; }
+    cell += char;
+  }
+  cells.push(cell.trim());
+  return cells;
+}
+
+function tableAlignments(line) {
+  if (!String(line || '').includes('|')) return null;
+  const cells = splitTableRow(line);
+  if (!cells.length || !cells.every((cell) => TABLE_SEP_CELL_RE.test(cell))) return null;
+  return cells.map((cell) => {
+    const left = cell.startsWith(':');
+    const right = cell.endsWith(':');
+    if (left && right) return 'center';
+    if (right) return 'right';
+    if (left) return 'left';
+    return null;
+  });
+}
+
+function isTableStart(lines, index) {
+  if (index + 1 >= lines.length) return false;
+  const header = lines[index];
+  if (!header.includes('|')) return false;
+  const align = tableAlignments(lines[index + 1]);
+  if (!align) return false;
+  return splitTableRow(header).length === align.length;
+}
 
 /** Parse Markdown into a flat block list. */
 export function parseBlocks(markdown) {
@@ -95,6 +135,20 @@ export function parseBlocks(markdown) {
       continue;
     }
 
+    if (isTableStart(lines, index)) {
+      const header = splitTableRow(line);
+      const align = tableAlignments(lines[index + 1]);
+      index += 2;
+      const rows = [];
+      while (index < lines.length && lines[index].trim() && lines[index].includes('|')) {
+        const cells = splitTableRow(lines[index]);
+        rows.push(header.map((_, column) => cells[column] ?? ''));
+        index += 1;
+      }
+      blocks.push({ type: 'table', align, header, rows });
+      continue;
+    }
+
     if (LIST_RE.test(line)) {
       const items = [];
       while (index < lines.length && LIST_RE.test(lines[index])) {
@@ -117,7 +171,7 @@ export function parseBlocks(markdown) {
     const paragraph = [];
     while (index < lines.length && lines[index].trim()) {
       const current = lines[index];
-      if (paragraph.length && (HEADING_RE.test(current) || LIST_RE.test(current) || /^\s*```/.test(current) || /^\s*>\s?/.test(current) || HR_RE.test(current.trim()))) break;
+      if (paragraph.length && (HEADING_RE.test(current) || LIST_RE.test(current) || /^\s*```/.test(current) || /^\s*>\s?/.test(current) || HR_RE.test(current.trim()) || isTableStart(lines, index))) break;
       paragraph.push(current.trim());
       index += 1;
     }
@@ -125,6 +179,13 @@ export function parseBlocks(markdown) {
   }
 
   return blocks;
+}
+
+function renderTable(block) {
+  const alignAttr = (index) => (block.align[index] ? ` style="text-align:${block.align[index]}"` : '');
+  const head = block.header.map((cell, index) => `<th${alignAttr(index)}>${renderInline(cell)}</th>`).join('');
+  const body = block.rows.map((row) => `<tr>${row.map((cell, index) => `<td${alignAttr(index)}>${renderInline(cell)}</td>`).join('')}</tr>`).join('');
+  return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 function renderList(block) {
@@ -145,6 +206,7 @@ export function renderMarkdown(markdown) {
     if (block.type === 'heading') return `<h${block.level}>${renderInline(block.text)}</h${block.level}>`;
     if (block.type === 'paragraph') return `<p>${renderInline(block.text).replace(/\n/g, '<br>')}</p>`;
     if (block.type === 'list') return renderList(block);
+    if (block.type === 'table') return renderTable(block);
     if (block.type === 'code') return `<pre><code>${escapeHtml(block.text)}</code></pre>`;
     if (block.type === 'quote') return `<blockquote>${renderInline(block.text).replace(/\n/g, '<br>')}</blockquote>`;
     if (block.type === 'hr') return '<hr>';
