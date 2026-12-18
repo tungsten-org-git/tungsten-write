@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tungsten Write — Markdown editor, offline</title>
+  <meta name="description" content="Tungsten Write is a lightweight, browser-only Markdown editor with live preview, instant local autosave, focus mode and zero-dependency .md, .html, .pdf and .docx export." />
+  <meta name="theme-color" content="#f2eee5" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/favicon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('write.theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.dataset.theme = savedTheme;
+    } catch (error) { /* ignored */ }
+  </script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/shell.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/write.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Documents">
+      <div class="sidebar__inner">
+        <a class="brand" href="./">
+          <span class="brand__mark" aria-hidden="true">W</span>
+          <span class="brand__text"><strong>Tungsten Write</strong><small>Markdown, offline</small></span>
+        </a>
+        <button class="btn btn--primary btn--block new-doc" id="new-doc" type="button">+ New document</button>
+        <div class="nav__label">Documents</div>
+        <nav class="doc-list" id="doc-list" aria-label="Saved documents"></nav>
+        <div class="sidebar__footer">
+          <span>Saved in this browser only.</span>
+          <span class="sidebar__version">Tungsten suite · MIT</span>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-scrim" id="sidebar-scrim" hidden></div>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <button class="icon-btn topbar__menu" type="button" data-shell="menu" aria-label="Open documents menu" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <a class="topbar__brand" href="./">Tungsten Write</a>
+        <span class="topbar__title" id="doc-title-top">Untitled document</span>
+        <div class="topbar__actions">
+          <span id="net-pill" class="net-pill" role="status" title="Connection status">
+            <span data-net-icon></span>
+            <span class="net-pill__online-label">Online</span>
+            <span class="net-pill__offline-label">Offline</span>
+          </span>
+          <button type="button" class="chip-btn" data-shell="offline-html" title="Download the single-file offline app">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 19.5h15"/></svg>
+            <span class="chip-btn__label">Offline HTML</span>
+          </button>
+          <button type="button" class="icon-btn" data-shell="theme" aria-label="Switch theme" title="Switch theme"><span data-theme-icon></span></button>
+          <button type="button" class="icon-btn" id="settings-btn" aria-label="Settings" title="Settings">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="view write-view">
+        <div class="write-head">
+          <input id="doc-title" class="write-title" type="text" value="Untitled document" placeholder="Untitled document" aria-label="Document title" spellcheck="false" autocomplete="off" />
+          <div class="write-tools">
+            <button type="button" class="btn btn--secondary btn--sm" id="toggle-preview" aria-pressed="true">Hide preview</button>
+            <a class="btn btn--secondary btn--sm" id="focus-btn" href="?mode=focus">Focus</a>
+            <div class="export-group" role="group" aria-label="Export document">
+              <button type="button" class="export-btn" data-export="md" title="Export Markdown (.md)">.md</button>
+              <button type="button" class="export-btn" data-export="html" title="Export standalone HTML (.html)">.html</button>
+              <button type="button" class="export-btn" data-export="pdf" title="Print or save as PDF">.pdf</button>
+              <button type="button" class="export-btn" data-export="docx" title="Export Word document (.docx)">.docx</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="write-meta" aria-live="polite">
+          <span id="word-count">0 words</span><span class="dot-sep">·</span>
+          <span id="char-count">0 characters</span><span class="dot-sep">·</span>
+          <span id="read-time">0 min read</span><span class="dot-sep">·</span>
+          <span id="save-status">Saved</span>
+        </div>
+
+        <div class="editor-grid" id="editor-grid">
+          <section class="editor-pane" aria-label="Markdown source">
+            <label class="sr-only" for="editor">Markdown source</label>
+            <textarea id="editor" class="editor-input" spellcheck="true" placeholder="Start writing in Markdown…&#10;&#10;# Heading&#10;**Bold**, *italic*, `code`, [links](https://example.com), lists, quotes and code fences."></textarea>
+          </section>
+          <section class="preview-pane" aria-label="Live preview">
+            <div id="preview" class="preview markdown-body"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <a class="focus-exit" id="focus-exit" href="./">Exit focus</a>
+  <div id="modal-root"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

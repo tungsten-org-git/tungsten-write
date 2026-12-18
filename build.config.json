@@ -1,0 +1,16 @@
+{
+  "appName": "Tungsten Write",
+  "sourceDir": "version-a",
+  "outFile": "version-b/index.html",
+  "entry": "js/main.js",
+  "css": [
+    "css/tokens.css",
+    "css/base.css",
+    "css/shell.css",
+    "css/components.css",
+    "css/write.css"
+  ],
+  "favicon": "icons/favicon.svg",
+  "singleFlag": "__TUNGSTEN_SINGLE_FILE__",
+  "prelude": null
+}

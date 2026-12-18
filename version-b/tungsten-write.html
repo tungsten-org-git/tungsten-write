@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tungsten Write — Markdown editor, offline</title>
+  <meta name="description" content="Tungsten Write is a lightweight, browser-only Markdown editor with live preview, instant local autosave, focus mode and zero-dependency .md, .html, .pdf and .docx export." />
+  <meta name="theme-color" content="#f2eee5" />
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('write.theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.dataset.theme = savedTheme;
+    } catch (error) { /* ignored */ }
+  </script>
+  <!-- Version B: single-file standalone build. Regenerate with node scripts/build-single.mjs -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231c2942%22%2F%3E%20%3Cpath%20d%3D%22M14%2044%2022%2020l10%2018%2010-18%208%2024%22%20fill%3D%22none%22%20stroke%3D%22%23f2c27a%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%20%3Ccircle%20cx%3D%2250%22%20cy%3D%2216%22%20r%3D%224%22%20fill%3D%22%23e36b54%22%2F%3E%20%3C%2Fsvg%3E">
+  <style>
+/* ===== css/tokens.css ===== */
+/* ============================================================
+   Tungsten design tokens — the single source of truth for theming.
+   Shared by every Tungsten app. Override any variable under
+   [data-theme="dark"] to re-skin the app.
+   ============================================================ */
+:root {
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --bg: #f2eee5;
+  --bg-deep: #e9e3d7;
+  --surface: #fffdf8;
+  --surface-2: #f8f4ec;
+  --surface-3: #f1ece1;
+  --ink: #1a2230;
+  --ink-soft: #3c4757;
+  --muted: #687382;
+  --line: #e3dccf;
+  --line-strong: #cfc6b5;
+
+  --primary: #c64531;
+  --primary-hover: #ad3725;
+  --primary-ink: #ffffff;
+  --primary-soft: #f9e4de;
+  --teal: #1f7a6b;
+  --teal-soft: #dff0ea;
+  --gold: #b98026;
+  --gold-soft: #f8edd7;
+  --navy: #1c2942;
+  --navy-2: #27395a;
+  --cream: #fbf6ec;
+  --success: #1c7a61;
+  --success-soft: #dff1e9;
+  --danger: #b3362a;
+  --danger-soft: #fae3df;
+  --info-soft: #e6eef8;
+  --info: #35679e;
+
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 30px;
+  --radius-pill: 999px;
+
+  --shadow-xs: 0 1px 2px rgba(26, 34, 48, 0.06);
+  --shadow-sm: 0 1px 2px rgba(26, 34, 48, 0.05), 0 4px 12px rgba(26, 34, 48, 0.05);
+  --shadow: 0 2px 4px rgba(26, 34, 48, 0.04), 0 14px 36px rgba(26, 34, 48, 0.08);
+  --shadow-lg: 0 24px 70px rgba(17, 25, 40, 0.22);
+
+  --sidebar-w: 252px;
+  --topbar-h: 48px;
+  --content-w: 1180px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --hero-grad: radial-gradient(120% 160% at 100% 0%, #34496f 0%, transparent 55%), linear-gradient(135deg, #1b2942 0%, #152033 100%);
+  --focus: 0 0 0 3px rgba(198, 69, 49, 0.35);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #111722;
+  --bg-deep: #0c1119;
+  --surface: #1a2230;
+  --surface-2: #202a3a;
+  --surface-3: #263245;
+  --ink: #f3eee4;
+  --ink-soft: #ccd3dd;
+  --muted: #98a4b5;
+  --line: #2c384a;
+  --line-strong: #3e4c62;
+
+  --primary: #ee6c55;
+  --primary-hover: #f5826d;
+  --primary-ink: #20120f;
+  --primary-soft: #3d2823;
+  --teal: #5dc4ad;
+  --teal-soft: #1b3a34;
+  --gold: #e4b15c;
+  --gold-soft: #3d3120;
+  --navy: #0f1622;
+  --navy-2: #1a2a43;
+  --cream: #f3eee4;
+  --success: #5dc4ad;
+  --success-soft: #1b3a34;
+  --danger: #f08474;
+  --danger-soft: #3f2420;
+  --info-soft: #1d2d43;
+  --info: #81b1e6;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.22);
+  --shadow: 0 2px 4px rgba(0, 0, 0, 0.25), 0 14px 36px rgba(0, 0, 0, 0.32);
+  --shadow-lg: 0 24px 70px rgba(0, 0, 0, 0.55);
+  --hero-grad: radial-gradient(120% 160% at 100% 0%, #2b3e61 0%, transparent 55%), linear-gradient(135deg, #141f33 0%, #0d1522 100%);
+  --focus: 0 0 0 3px rgba(238, 108, 85, 0.4);
+  color-scheme: dark;
+}
+
+/* ===== css/base.css ===== */
+/* ============================================================
+   Base: reset, typography, focus, utilities, display toggles.
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 520px at 92% -12%, rgba(198, 69, 49, 0.07), transparent 60%),
+    radial-gradient(900px 480px at 8% 110%, rgba(31, 122, 107, 0.07), transparent 60%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body.modal-open, body.nav-open { overflow: hidden; }
+h1, h2, h3, h4, p, dl, dd, figure, blockquote { margin: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; letter-spacing: -0.015em; color: var(--ink); }
+h1 { font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.75rem); }
+h2 { font-size: clamp(1.35rem, 1.1rem + 0.8vw, 1.75rem); }
+h3 { font-size: 1.14rem; }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+img, svg { display: block; max-width: 100%; }
+code, kbd, pre, samp { font-family: var(--font-mono); font-size: 0.86em; }
+kbd { display: inline-block; min-width: 1.6em; padding: 0.12em 0.42em; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 6px; background: var(--surface-2); font-weight: 600; text-align: center; line-height: 1.4; color: var(--ink-soft); }
+::selection { background: var(--primary); color: var(--primary-ink); }
+:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 8px; }
+[hidden] { display: none !important; }
+
+.skip-link {
+  position: fixed; left: 14px; top: -60px; z-index: 500;
+  padding: 10px 16px; border-radius: 10px; background: var(--ink); color: var(--surface);
+  font-weight: 600; transition: top 0.2s var(--ease);
+}
+.skip-link:focus { top: 12px; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.break-all { word-break: break-all; overflow-wrap: anywhere; }
+
+.icon { width: 1.25em; height: 1.25em; flex: none; }
+.icon--lg { width: 1.9em; height: 1.9em; }
+.icon--xl { width: 2.8em; height: 2.8em; }
+.muted { color: var(--muted); }
+.mono { font-family: var(--font-mono); }
+.tnum, .tabular { font-variant-numeric: tabular-nums; }
+.eyebrow { display: inline-flex; align-items: center; gap: 0.4em; margin-bottom: 0.45rem; font-family: var(--font-sans); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--primary); }
+.eyebrow .icon { width: 1.1em; height: 1.1em; }
+.eyebrow--light { color: #f2c27a; }
+.lead { font-size: 1.03rem; line-height: 1.62; color: var(--ink-soft); max-width: 68ch; }
+.inline-meta { display: inline-flex; align-items: center; gap: 0.38em; font-size: 0.84rem; color: var(--muted); white-space: nowrap; }
+.inline-meta .icon { width: 1.05em; height: 1.05em; }
+
+/* Target-language text + global display toggles (OpenPolyglot). */
+.ru--plain { display: none; }
+html.stress-hidden .ru--stress { display: none; }
+html.stress-hidden .ru--plain { display: inline; }
+html.translit-hidden .translit { display: none !important; }
+.translit { display: block; margin-top: 0.2rem; font-size: 0.86rem; letter-spacing: 0.015em; color: var(--muted); font-style: italic; }
+.ru { font-feature-settings: "kern"; }
+
+/* Loading + view transitions */
+.app-loading { display: grid; place-items: center; gap: 1rem; min-height: 56vh; color: var(--muted); }
+.loader { width: 42px; height: 42px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--primary); animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.view-enter { animation: viewIn 0.35s var(--ease) both; }
+@keyframes viewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.noscript { position: fixed; inset: auto 16px 16px; z-index: 900; padding: 16px 20px; border-radius: 14px; background: var(--ink); color: var(--surface); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* ===== css/shell.css ===== */
+/* ============================================================
+   Tungsten shell: 48px top bar, sidebar, offline status pill,
+   "Download Offline HTML", and responsive navigation.
+   ============================================================ */
+.app-shell { display: flex; min-height: 100vh; }
+.main-shell { flex: 1; min-width: 0; margin-left: var(--sidebar-w); display: flex; flex-direction: column; min-height: 100vh; }
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  position: fixed; inset: 0 auto 0 0; z-index: 60; width: var(--sidebar-w);
+  display: flex; flex-direction: column; gap: 1rem;
+  padding: 1.1rem 1rem 1rem;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+.sidebar__inner { display: flex; flex-direction: column; gap: 1rem; flex: 1; min-height: 0; }
+.brand { display: flex; align-items: center; gap: 0.75rem; padding: 0.15rem 0.45rem 0.55rem; border-radius: var(--radius); }
+.brand__mark {
+  display: grid; place-items: center; width: 42px; height: 42px; flex: none;
+  border-radius: 13px; background: var(--navy); color: #fffdf8;
+  font-family: var(--font-display); font-size: 1.55rem; font-weight: 700; line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 18px rgba(28, 41, 66, 0.24);
+  position: relative;
+}
+.brand__mark::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #e36b54; }
+.brand__text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.brand__text strong { font-family: var(--font-display); font-size: 1.36rem; letter-spacing: -0.01em; }
+.brand__text small { font-size: 0.75rem; color: var(--muted); letter-spacing: 0.02em; }
+
+.nav { display: flex; flex-direction: column; gap: 0.18rem; flex: 1; }
+.nav__label { margin: 0.85rem 0.65rem 0.3rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.nav__link { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.62rem 0.75rem; border: 0; border-radius: 12px; background: transparent; font-size: 0.94rem; font-weight: 550; color: var(--ink-soft); text-align: left; transition: background 0.18s, color 0.18s; }
+.nav__link .icon { width: 1.18rem; height: 1.18rem; color: var(--muted); transition: color 0.18s; }
+.nav__link:hover { background: var(--surface-2); color: var(--ink); }
+.nav__link.is-active { background: var(--navy); color: #fffdf8; box-shadow: 0 8px 18px rgba(28, 41, 66, 0.2); }
+.nav__link.is-active .icon { color: #f2c27a; }
+.nav__link__meta { margin-left: auto; font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.nav__link.is-active .nav__link__meta { color: rgba(255, 253, 248, 0.7); }
+.sidebar__footer { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.85rem 0.55rem 0.25rem; border-top: 1px solid var(--line); font-size: 0.74rem; color: var(--muted); }
+.offline-badge { display: inline-flex; align-items: center; gap: 0.35em; font-weight: 600; color: var(--teal); }
+.offline-badge .icon { width: 1em; height: 1em; }
+.sidebar__version { letter-spacing: 0.02em; }
+.sidebar-scrim { position: fixed; inset: 0; z-index: 55; width: 100%; height: 100%; padding: 0; border: 0; background: rgba(12, 18, 28, 0.52); backdrop-filter: blur(2px); }
+
+/* ---------- Unified 48px top bar ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 40; height: var(--topbar-h); min-height: var(--topbar-h);
+  display: flex; align-items: center; gap: 0.7rem;
+  padding: 0 clamp(0.8rem, 2.2vw, 1.6rem);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+.topbar__menu { display: none; }
+.topbar__brand { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; font-family: var(--font-display); font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+.topbar__brand::before { content: ""; width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--primary); transform: rotate(45deg); }
+.topbar__title { font-family: var(--font-display); font-size: 1.04rem; font-weight: 700; letter-spacing: -0.01em; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar__actions { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; }
+.topbar__divider { width: 1px; height: 22px; background: var(--line-strong); margin: 0 0.15rem; opacity: 0.7; }
+
+.chip-btn {
+  display: inline-flex; align-items: center; gap: 0.36rem; height: 32px; padding: 0 0.68rem;
+  border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface);
+  font-size: 0.78rem; font-weight: 600; color: var(--muted); white-space: nowrap; transition: all 0.18s var(--ease);
+}
+.chip-btn:hover { border-color: var(--line-strong); color: var(--ink); }
+.chip-btn.is-on { color: var(--ink); border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); background: var(--primary-soft); }
+.chip-btn .icon { width: 1rem; height: 1rem; }
+.chip-btn__glyph { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; background: var(--surface-2); font-family: var(--font-display); font-size: 0.8rem; font-weight: 700; line-height: 1; }
+.chip-btn.is-on .chip-btn__glyph { background: var(--surface); color: var(--primary); }
+.chip-btn__glyph--text { font-family: var(--font-sans); font-size: 0.6rem; letter-spacing: -0.04em; }
+.chip-btn--primary { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+.chip-btn--primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); color: var(--primary-ink); }
+.stat-pill { display: inline-flex; align-items: center; gap: 0.3rem; height: 32px; padding: 0 0.62rem; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-pill__icon { display: inline-flex; }
+.stat-pill__icon .icon { width: 1.02rem; height: 1.02rem; }
+
+.icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink-soft); transition: all 0.18s var(--ease); }
+.icon-btn:hover { border-color: var(--line-strong); color: var(--ink); transform: translateY(-1px); }
+.icon-btn .icon, .icon-btn [data-icon] { display: inline-flex; }
+.icon-btn svg { width: 1.1rem; height: 1.1rem; }
+
+/* ---------- Offline status pill ---------- */
+.net-pill { display: inline-flex; align-items: center; gap: 0.32rem; height: 32px; padding: 0 0.62rem; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); font-size: 0.74rem; font-weight: 650; color: var(--ink-soft); white-space: nowrap; }
+.net-pill .icon { width: 1rem; height: 1rem; color: var(--teal); }
+.net-pill.is-offline { border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); background: var(--gold-soft); color: var(--ink); }
+.net-pill.is-offline .icon { color: var(--gold); }
+.net-pill__offline-label { display: none; }
+.net-pill.is-offline .net-pill__online-label { display: none; }
+.net-pill.is-offline .net-pill__offline-label { display: inline; }
+
+/* ---------- View container ---------- */
+.view { flex: 1; width: 100%; max-width: calc(var(--content-w) + 2 * clamp(1rem, 2.6vw, 2.4rem)); margin: 0 auto; padding: clamp(1.15rem, 2.5vw, 2rem) clamp(1rem, 2.6vw, 2.4rem) 4rem; outline: none; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.2rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+.page-head > div:first-child { max-width: 760px; }
+.page-head h1 { margin-bottom: 0.45rem; }
+.page-head__actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+/* ---------- Responsive shell ---------- */
+@media (max-width: 1060px) {
+  .topbar .chip-btn__label { display: none; }
+  .topbar .chip-btn { padding: 0 0.52rem; gap: 0.2rem; }
+}
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-105%); transition: transform 0.28s var(--ease); box-shadow: var(--shadow-lg); width: min(300px, 86vw); }
+  body.nav-open .sidebar { transform: none; }
+  .main-shell { margin-left: 0; }
+  .topbar__menu { display: inline-grid; }
+  .topbar { gap: 0.5rem; padding: 0 0.8rem; }
+  .topbar__title { font-size: 0.98rem; }
+  .topbar__actions { gap: 0.3rem; }
+  .topbar__divider { display: none; }
+}
+@media (max-width: 640px) {
+  .topbar .net-pill { padding: 0 0.5rem; }
+  .topbar .net-pill__online-label { display: none; }
+  .topbar .net-pill__offline-label { display: inline; }
+  .topbar [data-shell-label] { display: none; }
+  .topbar .chip-btn--text { padding: 0 0.5rem; }
+  .view { padding: 1rem 0.9rem 3.5rem; }
+  .page-head { margin-bottom: 1rem; }
+}
+
+/* ===== css/components.css ===== */
+/* ============================================================
+   Shared Tungsten components — buttons, cards, badges, forms,
+   modal, settings, toast. Core rules copied from OpenPolyglot.
+   ============================================================ */
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.48rem;
+  padding: 0.68rem 1.05rem; border: 1px solid transparent; border-radius: 12px;
+  font-size: 0.9rem; font-weight: 650; line-height: 1.2; white-space: nowrap;
+  transition: transform 0.18s var(--ease), background 0.18s, border-color 0.18s, box-shadow 0.18s, color 0.18s;
+}
+.btn .icon { width: 1.12em; height: 1.12em; }
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+.btn:disabled { opacity: 0.5; transform: none; }
+.btn--primary { background: var(--primary); color: var(--primary-ink); box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 28%, transparent); }
+.btn--primary:hover { background: var(--primary-hover); }
+.btn--secondary { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+.btn--secondary:hover { border-color: var(--ink-soft); }
+.btn--ghost { background: transparent; color: var(--ink-soft); }
+.btn--ghost:hover { background: var(--surface-2); color: var(--ink); }
+.btn--light { background: #fffdf8; color: #1c2942; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2); }
+.btn--light:hover { background: #ffffff; }
+.btn--ghost-light { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.28); color: #fffdf8; }
+.btn--ghost-light:hover { background: rgba(255, 255, 255, 0.14); }
+.btn--danger { background: var(--danger); color: #fff; }
+.btn--danger:hover { background: color-mix(in srgb, var(--danger) 85%, #000); }
+.btn--danger-text { color: var(--danger); }
+.btn--danger-text:hover { background: var(--danger-soft); color: var(--danger); }
+.btn--lg { padding: 0.86rem 1.3rem; font-size: 0.98rem; border-radius: 14px; }
+.btn--sm { padding: 0.48rem 0.76rem; font-size: 0.82rem; border-radius: 10px; }
+.btn--block { width: 100%; }
+.text-link { display: inline-flex; align-items: center; gap: 0.25em; color: var(--primary); font-weight: 600; font-size: 0.9em; }
+.text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.text-link .icon { width: 1.05em; height: 1.05em; }
+
+/* ---------- Badges, pills, chips ---------- */
+.badge { display: inline-flex; align-items: center; gap: 0.28em; padding: 0.25rem 0.55rem; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--ink-soft); font-family: var(--font-sans); font-size: 0.69rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.4; white-space: nowrap; vertical-align: middle; }
+.badge .icon { width: 1.05em; height: 1.05em; }
+.badge--primary { background: var(--primary-soft); color: var(--primary); }
+.badge--soft { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--line); }
+.badge--success { background: var(--success-soft); color: var(--success); }
+.badge--danger { background: var(--danger-soft); color: var(--danger); }
+.badge--on-dark { background: rgba(255, 255, 255, 0.13); color: #fffdf8; border: 1px solid rgba(255, 255, 255, 0.16); }
+.chip { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.32rem 0.65rem; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); font-size: 0.78rem; color: var(--ink-soft); line-height: 1.35; }
+.chip .icon { width: 1em; height: 1em; color: var(--teal); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+/* ---------- Progress ---------- */
+.progress { height: 8px; border-radius: var(--radius-pill); background: var(--surface-3); overflow: hidden; }
+.progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), #e48659); transition: width 0.5s var(--ease); }
+.progress--sm { height: 6px; }
+
+/* ---------- Cards ---------- */
+.card { position: relative; padding: clamp(1.05rem, 1.8vw, 1.5rem); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.card-head { margin-bottom: 0.95rem; }
+.card-head h2 { margin: 0; }
+.card-head--row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+
+/* ---------- Notes, tips, callouts ---------- */
+.note { display: flex; align-items: flex-start; gap: 0.4rem; margin-top: 0.55rem; padding: 0.45rem 0.6rem; border-radius: 9px; background: var(--surface-2); font-size: 0.79rem; line-height: 1.45; color: var(--ink-soft); }
+.note .icon { flex: none; width: 1.05em; height: 1.05em; margin-top: 0.2rem; color: var(--teal); }
+.tip { display: flex; align-items: flex-start; gap: 0.55rem; margin-top: 1rem; padding: 0.72rem 0.88rem; border-radius: 12px; background: var(--gold-soft); color: color-mix(in srgb, var(--ink) 88%, var(--gold)); font-size: 0.86rem; line-height: 1.55; }
+.tip > .icon { flex: none; width: 1.1em; height: 1.1em; margin-top: 0.22rem; color: var(--gold); }
+.notice { display: flex; align-items: flex-start; gap: 0.6rem; margin: 1rem 0; padding: 0.8rem 1rem; border-radius: 14px; background: var(--info-soft); color: var(--ink-soft); font-size: 0.88rem; line-height: 1.55; }
+.notice > .icon { flex: none; margin-top: 0.16rem; color: var(--info); }
+.callout { display: flex; align-items: center; gap: 1rem; margin-top: 1.3rem; padding: 1.05rem 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.callout__icon { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 14px; background: var(--primary-soft); color: var(--primary); }
+.callout__icon .icon { width: 1.4rem; height: 1.4rem; }
+.callout__body { flex: 1; min-width: 0; }
+.callout__body h3 { margin-bottom: 0.22rem; }
+.callout__body p { font-size: 0.89rem; color: var(--ink-soft); line-height: 1.55; }
+.callout--soft { background: var(--surface-2); box-shadow: none; }
+
+/* ---------- Form controls ---------- */
+.field { display: flex; flex-direction: column; gap: 0.35rem; }
+.field label, .field__label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.input, .textarea {
+  width: 100%; padding: 0.6rem 0.78rem; border: 1px solid var(--line-strong); border-radius: 11px;
+  background: var(--surface); font-size: 0.88rem; line-height: 1.45;
+}
+.input:focus, .textarea:focus { outline: none; border-color: var(--primary); box-shadow: var(--focus); }
+.textarea { resize: vertical; }
+.input--mono, .textarea--mono { font-family: var(--font-mono); font-size: 0.8rem; }
+.select {
+  appearance: none; -webkit-appearance: none; min-width: 140px; padding: 0.6rem 2.1rem 0.6rem 0.78rem;
+  border: 1px solid var(--line-strong); border-radius: 11px; background-color: var(--surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23687382' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.7rem center; background-size: 14px;
+  font-size: 0.88rem; font-weight: 550; cursor: pointer;
+}
+.select--sm { min-width: 104px; padding: 0.42rem 1.85rem 0.42rem 0.62rem; font-size: 0.82rem; }
+.segmented { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface-3); }
+.segmented__btn { padding: 0.44rem 0.72rem; border: 0; border-radius: 9px; background: transparent; font-size: 0.8rem; font-weight: 600; color: var(--muted); white-space: nowrap; transition: all 0.18s; }
+.segmented__btn:hover { color: var(--ink); }
+.segmented__btn.is-active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-xs); }
+
+/* ---------- Toast ---------- */
+.toast-region { position: fixed; left: 50%; bottom: 22px; z-index: 300; display: flex; justify-content: center; width: min(580px, calc(100vw - 28px)); opacity: 0; pointer-events: none; transform: translate(-50%, 16px); transition: opacity 0.25s var(--ease), transform 0.25s var(--ease); }
+.toast-region.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.toast { display: flex; align-items: flex-start; gap: 0.55rem; padding: 0.8rem 1rem; border-radius: 14px; background: var(--ink); color: var(--surface); box-shadow: var(--shadow-lg); font-size: 0.88rem; line-height: 1.45; }
+.toast .icon { flex: none; margin-top: 0.14rem; color: #f2c27a; }
+
+/* ---------- Modal + settings ---------- */
+.modal-backdrop { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(10, 16, 26, 0.58); backdrop-filter: blur(4px); animation: fadeIn 0.2s var(--ease) both; }
+.modal { width: min(580px, 100%); max-height: min(88vh, 860px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow-lg); animation: modalIn 0.25s var(--ease) both; outline: none; }
+.modal__head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.15rem 1.35rem 0.9rem; background: var(--surface); border-bottom: 1px solid var(--line); }
+.modal__head h2 { margin: 0; font-size: 1.45rem; }
+.modal__body { padding: 1.15rem 1.35rem 1.4rem; }
+.modal-lead { margin-bottom: 1.2rem; color: var(--ink-soft); line-height: 1.6; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 0.6rem; flex-wrap: wrap; }
+.modal-actions--left { justify-content: flex-start; }
+.modal-note { display: flex; align-items: flex-start; gap: 0.45rem; margin-top: 1.1rem; font-size: 0.79rem; line-height: 1.5; color: var(--muted); }
+.modal-note .icon { flex: none; margin-top: 0.15rem; width: 1.05em; height: 1.05em; }
+.settings-section { padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
+.settings-section:last-of-type { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+.settings-section h3 { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.45rem; font-family: var(--font-sans); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.settings-section h3 .icon { width: 1.2em; height: 1.2em; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.62rem 0; }
+.setting-row__copy { display: flex; flex-direction: column; gap: 0.12rem; min-width: 0; }
+.setting-row__copy strong { font-size: 0.92rem; font-weight: 650; }
+.setting-row__copy small { font-size: 0.78rem; line-height: 1.45; color: var(--muted); }
+.switch { position: relative; display: inline-flex; flex: none; width: 46px; height: 26px; }
+.switch input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch__track { position: relative; width: 46px; height: 26px; border-radius: var(--radius-pill); background: var(--line-strong); transition: background 0.2s; }
+.switch__track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); transition: transform 0.22s var(--ease); }
+.switch input:checked + .switch__track { background: var(--teal); }
+.switch input:checked + .switch__track::after { transform: translateX(20px); }
+.switch input:focus-visible + .switch__track { box-shadow: var(--focus); }
+.range-wrap { display: flex; align-items: center; gap: 0.55rem; flex: none; }
+.range { width: 118px; accent-color: var(--primary); }
+.range-wrap output { width: 3.1em; font-size: 0.8rem; font-weight: 700; color: var(--ink-soft); text-align: right; font-variant-numeric: tabular-nums; }
+.settings-about { margin-bottom: 0.85rem; font-size: 0.87rem; line-height: 1.55; color: var(--ink-soft); }
+
+/* ---------- Empty states ---------- */
+.empty-state { display: grid; justify-items: center; gap: 0.65rem; padding: 4rem 1rem; text-align: center; }
+.empty-state__icon { display: grid; place-items: center; width: 74px; height: 74px; border-radius: 24px; background: var(--surface-2); color: var(--primary); margin-bottom: 0.3rem; }
+.empty-state .lead { text-align: center; }
+.empty-state .btn { margin-top: 0.5rem; }
+.fatal-state code { padding: 0.12em 0.38em; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+.shake { animation: shake 0.35s var(--ease); }
+
+@media (max-width: 640px) {
+  .callout { flex-direction: column; align-items: flex-start; }
+  .callout .btn { width: 100%; }
+  .segmented { flex-wrap: wrap; }
+  .setting-row { align-items: flex-start; }
+  .range-wrap { flex-wrap: wrap; justify-content: flex-end; }
+  .range { width: 96px; }
+}
+
+/* ===== css/write.css ===== */
+/* ============================================================
+   Tungsten Write — editor, preview, sidebar documents, focus
+   and print styles on top of the shared Tungsten shell.
+   ============================================================ */
+
+.write-view { padding-top: clamp(0.9rem, 2vw, 1.4rem); }
+
+/* ---------- Document sidebar ---------- */
+.sidebar .brand { text-decoration: none; }
+.sidebar .new-doc { margin: 0.15rem 0 0.35rem; }
+.doc-list { display: flex; flex-direction: column; gap: 0.2rem; flex: 1; min-height: 0; overflow-y: auto; margin: 0 -0.25rem; padding: 0 0.25rem; }
+.doc-item { display: flex; align-items: center; gap: 0.15rem; border-radius: 12px; transition: background 0.16s; }
+.doc-item:hover { background: var(--surface-2); }
+.doc-item.is-active { background: var(--primary-soft); }
+.doc-open { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.08rem; padding: 0.5rem 0.62rem; border: 0; border-radius: 12px; background: transparent; text-align: left; }
+.doc-item__title { font-size: 0.88rem; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-item__meta { font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.doc-item.is-active .doc-item__meta { color: color-mix(in srgb, var(--primary) 70%, var(--muted)); }
+.doc-delete { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border: 0; border-radius: 8px; background: transparent; color: var(--muted); opacity: 0; transition: opacity 0.16s, background 0.16s, color 0.16s; }
+.doc-item:hover .doc-delete, .doc-item.is-active .doc-delete, .doc-delete:focus-visible { opacity: 1; }
+.doc-delete:hover { color: var(--danger); background: var(--danger-soft); }
+.doc-delete .icon { width: 0.95rem; height: 0.95rem; }
+
+/* ---------- Header row ---------- */
+.write-head { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 0.35rem; }
+.write-title {
+  flex: 1 1 240px; min-width: 0; padding: 0.15rem 0; border: 0; border-radius: 8px;
+  background: transparent; color: var(--ink);
+  font-family: var(--font-display); font-size: clamp(1.5rem, 1.15rem + 1.3vw, 2.15rem);
+  font-weight: 700; letter-spacing: -0.015em; line-height: 1.2;
+}
+.write-title:focus-visible { box-shadow: none; outline: none; }
+.write-title::placeholder { color: var(--muted); }
+.write-tools { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.write-tools .btn { text-decoration: none; }
+.export-group { display: inline-flex; align-items: center; gap: 0.1rem; padding: 0.2rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.export-btn { padding: 0.34rem 0.55rem; border: 0; border-radius: 8px; background: transparent; color: var(--ink-soft); font-size: 0.76rem; font-weight: 650; transition: background 0.16s, color 0.16s; }
+.export-btn:hover { background: var(--surface-2); color: var(--ink); }
+.export-btn:focus-visible { box-shadow: var(--focus); }
+
+.write-meta { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.85rem; font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.write-meta .dot-sep { opacity: 0.55; }
+#save-status { color: var(--teal); font-weight: 600; }
+
+/* ---------- Editor + preview ---------- */
+.editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: stretch; }
+.editor-pane, .preview-pane {
+  display: flex; min-height: calc(100dvh - 290px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm); overflow: hidden;
+}
+.editor-input {
+  width: 100%; min-height: 100%; padding: 1.15rem 1.25rem; border: 0; background: transparent;
+  color: var(--ink); font-family: var(--font-mono); font-size: 0.9rem; line-height: 1.72;
+  resize: none; outline: none; tab-size: 2;
+}
+.editor-input::placeholder { color: var(--muted); }
+.preview { width: 100%; padding: 1.15rem 1.35rem 1.6rem; overflow-wrap: anywhere; }
+.preview-empty { color: var(--muted); font-style: italic; }
+
+/* Markdown preview typography */
+.markdown-body { color: var(--ink); font-size: 0.97rem; line-height: 1.7; }
+.markdown-body > :first-child { margin-top: 0; }
+.markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4, .markdown-body h5, .markdown-body h6 {
+  margin: 1.35em 0 0.5em; font-family: var(--font-display); line-height: 1.22; letter-spacing: -0.012em;
+}
+.markdown-body h1 { font-size: 1.85rem; }
+.markdown-body h2 { font-size: 1.45rem; }
+.markdown-body h3 { font-size: 1.2rem; }
+.markdown-body h4 { font-size: 1.04rem; }
+.markdown-body h5, .markdown-body h6 { font-size: 0.94rem; color: var(--ink-soft); }
+.markdown-body p { margin: 0 0 0.95em; }
+.markdown-body a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.markdown-body strong { font-weight: 700; }
+.markdown-body del { color: var(--muted); }
+.markdown-body ul, .markdown-body ol { margin: 0 0 0.95em; padding-left: 1.45em; }
+.markdown-body ul { list-style: disc; }
+.markdown-body ol { list-style: decimal; }
+.markdown-body li { margin: 0.22em 0; }
+.markdown-body li.task { list-style: none; margin-left: -1.25em; }
+.markdown-body li.task input { margin-right: 0.4em; accent-color: var(--primary); }
+.markdown-body blockquote { margin: 1em 0; padding: 0.15em 1em; border-left: 3px solid var(--primary); color: var(--ink-soft); font-style: italic; }
+.markdown-body code { padding: 0.12em 0.36em; border-radius: 6px; background: var(--surface-2); font-family: var(--font-mono); font-size: 0.86em; }
+.markdown-body pre { margin: 0 0 1em; padding: 0.85rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); overflow-x: auto; }
+.markdown-body pre code { padding: 0; background: none; font-size: 0.84em; line-height: 1.6; }
+.markdown-body hr { margin: 1.6em 0; border: 0; border-top: 1px solid var(--line); }
+.markdown-body img { max-width: 100%; height: auto; margin: 0.6em 0; border-radius: 12px; }
+.markdown-body table { width: 100%; border-collapse: collapse; margin: 0 0 1em; font-size: 0.9em; }
+.markdown-body th, .markdown-body td { padding: 0.4rem 0.6rem; border: 1px solid var(--line); text-align: left; }
+
+/* Preview hidden */
+body.preview-hidden .editor-grid { grid-template-columns: minmax(0, 1fr); }
+body.preview-hidden .preview-pane { display: none; }
+
+/* ---------- Settings ---------- */
+#modal-root .modal .settings-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+#modal-root .modal .settings-links .btn { text-decoration: none; }
+
+/* ---------- Focus / Zen mode (?mode=focus) ---------- */
+.focus-exit {
+  display: none; position: fixed; top: 14px; right: 16px; z-index: 80;
+  align-items: center; gap: 0.35rem; padding: 0.42rem 0.8rem;
+  border: 1px solid var(--line); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--ink-soft); font-size: 0.78rem; font-weight: 650;
+  box-shadow: var(--shadow-sm); text-decoration: none;
+}
+.focus-exit:hover { color: var(--ink); border-color: var(--line-strong); }
+body.focus-mode .sidebar,
+body.focus-mode .sidebar-scrim,
+body.focus-mode .topbar,
+body.focus-mode .write-head,
+body.focus-mode .write-meta,
+body.focus-mode .preview-pane { display: none !important; }
+body.focus-mode .main-shell { margin-left: 0; }
+body.focus-mode .focus-exit { display: inline-flex; }
+body.focus-mode .view { max-width: 840px; padding-top: clamp(3rem, 8vh, 5.5rem); }
+body.focus-mode .editor-grid { display: block; }
+body.focus-mode .editor-pane { min-height: calc(100dvh - 180px); border: 0; background: transparent; box-shadow: none; }
+body.focus-mode .editor-input { padding: 0; font-family: var(--font-display); font-size: 1.14rem; line-height: 1.82; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .editor-grid { grid-template-columns: minmax(0, 1fr); }
+  .editor-pane, .preview-pane { min-height: 46vh; }
+  .write-tools { width: 100%; }
+}
+@media (max-width: 640px) {
+  .write-head { gap: 0.5rem; }
+  .write-title { font-size: 1.45rem; }
+  .export-btn { padding: 0.34rem 0.45rem; }
+}
+
+/* ---------- Print / PDF ---------- */
+@page { margin: 18mm; }
+@media print {
+  html, body { background: #fff !important; color: #000 !important; }
+  .sidebar, .sidebar-scrim, .topbar, .write-head, .write-meta, .editor-pane,
+  .focus-exit, .toast-region, #modal-root { display: none !important; }
+  .app-shell, .main-shell { display: block !important; margin: 0 !important; min-height: 0 !important; }
+  .view { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+  .editor-grid { display: block !important; }
+  .preview-pane { display: block !important; min-height: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; overflow: visible !important; }
+  .preview { padding: 0 !important; color: #000 !important; font-size: 11.5pt; line-height: 1.6; }
+  .markdown-body { color: #000 !important; font-size: 11.5pt; }
+  .markdown-body a { color: #000 !important; text-decoration: underline; }
+  .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 { break-after: avoid; page-break-after: avoid; }
+  .markdown-body pre, .markdown-body blockquote, .markdown-body table, .markdown-body img { break-inside: avoid; page-break-inside: avoid; }
+  .markdown-body pre, .markdown-body code { background: #f3f3f3 !important; border-color: #ccc !important; }
+  .markdown-body blockquote { border-left-color: #666 !important; color: #333 !important; }
+}
+
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Documents">
+      <div class="sidebar__inner">
+        <a class="brand" href="./">
+          <span class="brand__mark" aria-hidden="true">W</span>
+          <span class="brand__text"><strong>Tungsten Write</strong><small>Markdown, offline</small></span>
+        </a>
+        <button class="btn btn--primary btn--block new-doc" id="new-doc" type="button">+ New document</button>
+        <div class="nav__label">Documents</div>
+        <nav class="doc-list" id="doc-list" aria-label="Saved documents"></nav>
+        <div class="sidebar__footer">
+          <span>Saved in this browser only.</span>
+          <span class="sidebar__version">Tungsten suite · MIT</span>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-scrim" id="sidebar-scrim" hidden></div>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <button class="icon-btn topbar__menu" type="button" data-shell="menu" aria-label="Open documents menu" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <a class="topbar__brand" href="./">Tungsten Write</a>
+        <span class="topbar__title" id="doc-title-top">Untitled document</span>
+        <div class="topbar__actions">
+          <span id="net-pill" class="net-pill" role="status" title="Connection status">
+            <span data-net-icon></span>
+            <span class="net-pill__online-label">Online</span>
+            <span class="net-pill__offline-label">Offline</span>
+          </span>
+          <button type="button" class="chip-btn" data-shell="offline-html" title="Download the single-file offline app">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 19.5h15"/></svg>
+            <span class="chip-btn__label">Offline HTML</span>
+          </button>
+          <button type="button" class="icon-btn" data-shell="theme" aria-label="Switch theme" title="Switch theme"><span data-theme-icon></span></button>
+          <button type="button" class="icon-btn" id="settings-btn" aria-label="Settings" title="Settings">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="view write-view">
+        <div class="write-head">
+          <input id="doc-title" class="write-title" type="text" value="Untitled document" placeholder="Untitled document" aria-label="Document title" spellcheck="false" autocomplete="off" />
+          <div class="write-tools">
+            <button type="button" class="btn btn--secondary btn--sm" id="toggle-preview" aria-pressed="true">Hide preview</button>
+            <a class="btn btn--secondary btn--sm" id="focus-btn" href="?mode=focus">Focus</a>
+            <div class="export-group" role="group" aria-label="Export document">
+              <button type="button" class="export-btn" data-export="md" title="Export Markdown (.md)">.md</button>
+              <button type="button" class="export-btn" data-export="html" title="Export standalone HTML (.html)">.html</button>
+              <button type="button" class="export-btn" data-export="pdf" title="Print or save as PDF">.pdf</button>
+              <button type="button" class="export-btn" data-export="docx" title="Export Word document (.docx)">.docx</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="write-meta" aria-live="polite">
+          <span id="word-count">0 words</span><span class="dot-sep">·</span>
+          <span id="char-count">0 characters</span><span class="dot-sep">·</span>
+          <span id="read-time">0 min read</span><span class="dot-sep">·</span>
+          <span id="save-status">Saved</span>
+        </div>
+
+        <div class="editor-grid" id="editor-grid">
+          <section class="editor-pane" aria-label="Markdown source">
+            <label class="sr-only" for="editor">Markdown source</label>
+            <textarea id="editor" class="editor-input" spellcheck="true" placeholder="Start writing in Markdown…&#10;&#10;# Heading&#10;**Bold**, *italic*, `code`, [links](https://example.com), lists, quotes and code fences."></textarea>
+          </section>
+          <section class="preview-pane" aria-label="Live preview">
+            <div id="preview" class="preview markdown-body"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <a class="focus-exit" id="focus-exit" href="./">Exit focus</a>
+  <div id="modal-root"></div>
+<script>window.__TUNGSTEN_SINGLE_FILE__ = true;</script>
+<script>
+/* ============================================================================
+   TUNGSTEN WRITE ENGINE (standalone bundle)
+   Bundled from version-a/js/main.js and its imports.
+   No external dependencies, no network requests.
+   ============================================================================ */
+(() => {
+  // version-a/js/backup.js
+  var BACKUP_VERSION = 1;
+  function isPlainObject(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+  }
+  function backupAppId(name) {
+    const clean = String(name || "").trim().toLowerCase().replace(/^tungsten-/, "");
+    return `tungsten-${clean}`;
+  }
+  function createBackup(app, state2) {
+    return { app: backupAppId(app), version: BACKUP_VERSION, state: state2 };
+  }
+  function serializeBackup(app, state2) {
+    return JSON.stringify(createBackup(app, state2), null, 2);
+  }
+  function parseBackup(app, text, { label = "Tungsten", aliases = [] } = {}) {
+    let parsed;
+    try {
+      parsed = JSON.parse(String(text ?? ""));
+    } catch {
+      throw new Error("That file is not valid JSON.");
+    }
+    if (!isPlainObject(parsed)) throw new Error(`That file is not a ${label} backup.`);
+    const expected = [backupAppId(app), ...aliases.map((alias) => String(alias).toLowerCase())];
+    const appId = String(parsed.app || "").toLowerCase();
+    if (!expected.includes(appId) || parsed.version !== BACKUP_VERSION || !isPlainObject(parsed.state)) {
+      throw new Error(`That file is not a ${label} backup.`);
+    }
+    return parsed.state;
+  }
+  function downloadText(filename, text, type = "application/json") {
+    const blob = new Blob([text], { type: `${type};charset=utf-8` });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+  function exportBackupFile(app, state2) {
+    const id = backupAppId(app);
+    const date = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+    downloadText(`${id.replace(/^tungsten-/, "tungsten-")}-backup-${date}.json`, serializeBackup(app, state2), "application/json");
+  }
+  function readFileText(file) {
+    if (typeof file?.text === "function") return file.text();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? ""));
+      reader.onerror = () => reject(reader.error || new Error("Could not read that file."));
+      reader.readAsText(file);
+    });
+  }
+
+  // version-a/js/shell.js
+  var ICON_PATHS = {
+    wifi: '<path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.5a9.5 9.5 0 0 1 13 0"/><path d="M8.7 16a5 5 0 0 1 6.6 0"/><circle cx="12" cy="19.4" r="1" fill="currentColor" stroke="none"/>',
+    "wifi-off": '<path d="m3 3 18 18"/><path d="M8.7 16a5 5 0 0 1 6.6 0"/><path d="M5.5 12.5a9.5 9.5 0 0 1 4-2.3"/><path d="M14.5 10.5a9.5 9.5 0 0 1 4 2"/><path d="M2.5 9a14 14 0 0 1 4.2-2.9"/><path d="M10.5 5.2A14 14 0 0 1 21.5 9"/><circle cx="12" cy="19.4" r="1" fill="currentColor" stroke="none"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.3"/>',
+    download: '<path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 19.5h15"/>',
+    upload: '<path d="M12 15.5v-11"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M4.5 19.5h15"/>',
+    check: '<path d="m4.5 12.5 5 5 10-11"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    rotate: '<path d="M3.8 12a8.2 8.2 0 1 0 2.4-5.8"/><path d="M3.5 4.5V9H8"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>'
+  };
+  function icon(name, className = "icon") {
+    const path = ICON_PATHS[name] || ICON_PATHS.info;
+    return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  }
+  function esc(value = "") {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+  }
+  function resolveTheme(theme) {
+    if (theme === "dark" || theme === "light") return theme;
+    try {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  }
+  function applyTheme(theme) {
+    const resolved = resolveTheme(theme);
+    document.documentElement.dataset.theme = resolved;
+    return resolved;
+  }
+  function initShell(options = {}) {
+    const config = {
+      themeKey: "tungsten.theme",
+      defaultTheme: "light",
+      offlineFile: "../version-b/index.html",
+      filename: "",
+      app: "",
+      ...options
+    };
+    const readTheme = () => {
+      try {
+        return localStorage.getItem(config.themeKey) || config.defaultTheme;
+      } catch {
+        return config.defaultTheme;
+      }
+    };
+    let theme = readTheme();
+    const syncThemeButton = () => {
+      const resolved = applyTheme(theme);
+      document.querySelectorAll('[data-shell="theme"]').forEach((button) => {
+        const host = button.querySelector("[data-theme-icon]") || button;
+        host.innerHTML = icon(resolved === "dark" ? "sun" : "moon");
+        const next = resolved === "dark" ? "light" : "dark";
+        button.setAttribute("aria-label", `Switch to ${next} mode`);
+        button.title = `Switch to ${next} mode`;
+        const label = button.querySelector("[data-shell-label]");
+        if (label) label.textContent = resolved === "dark" ? "Light" : "Dark";
+      });
+    };
+    syncThemeButton();
+    document.querySelectorAll('[data-shell="theme"]').forEach((button) => {
+      button.addEventListener("click", () => {
+        theme = resolveTheme(theme) === "dark" ? "light" : "dark";
+        try {
+          localStorage.setItem(config.themeKey, theme);
+        } catch {
+        }
+        syncThemeButton();
+        document.dispatchEvent(new CustomEvent("tungsten:theme", { detail: { theme } }));
+      });
+    });
+    try {
+      const media = window.matchMedia("(prefers-color-scheme: dark)");
+      const onChange = () => {
+        if (theme !== "light" && theme !== "dark") syncThemeButton();
+      };
+      if (media.addEventListener) media.addEventListener("change", onChange);
+      else if (media.addListener) media.addListener(onChange);
+    } catch {
+    }
+    const menu = document.querySelector('[data-shell="menu"]');
+    if (menu) {
+      menu.addEventListener("click", () => {
+        const open = !document.body.classList.contains("nav-open");
+        document.body.classList.toggle("nav-open", open);
+        menu.setAttribute("aria-expanded", String(open));
+        const scrim2 = document.getElementById("sidebar-scrim");
+        if (scrim2) scrim2.hidden = !open;
+      });
+      const scrim = document.getElementById("sidebar-scrim");
+      if (scrim) {
+        scrim.addEventListener("click", () => {
+          document.body.classList.remove("nav-open");
+          menu.setAttribute("aria-expanded", "false");
+          scrim.hidden = true;
+        });
+      }
+    }
+    wireOfflinePill();
+    wireOfflineDownload({ file: config.offlineFile, filename: config.filename, app: config.app });
+    return {
+      get theme() {
+        return theme;
+      },
+      setTheme(next) {
+        theme = next;
+        syncThemeButton();
+      }
+    };
+  }
+  function wireOfflinePill() {
+    const pills = Array.from(document.querySelectorAll("#net-pill, [data-net-pill]"));
+    const update = (announce = false) => {
+      const online = navigator.onLine !== false;
+      pills.forEach((pill) => {
+        pill.classList.toggle("is-offline", !online);
+        pill.title = online ? "Online. Local data still lives on this device." : "Offline. Everything on this device keeps working.";
+        const host = pill.querySelector("[data-net-icon]");
+        if (host) host.innerHTML = icon(online ? "wifi" : "wifi-off");
+      });
+      if (announce) toast(online ? "Back online. Local features keep working." : "You are offline. Local features keep working.");
+    };
+    update(false);
+    window.addEventListener("online", () => update(true));
+    window.addEventListener("offline", () => update(true));
+    return { update };
+  }
+  function offlineHtmlText() {
+    if (window.__TUNGSTEN_SINGLE_FILE__) {
+      return `<!DOCTYPE html>
+${document.documentElement.outerHTML}`;
+    }
+    return null;
+  }
+  async function downloadOfflineHtml({ file = "../version-b/index.html", filename } = {}) {
+    let html = offlineHtmlText();
+    if (!html) {
+      const response = await fetch(new URL(file, document.baseURI), { cache: "no-store" });
+      if (!response.ok) throw new Error(`Could not load the offline file (${response.status}).`);
+      html = await response.text();
+    }
+    const name = filename || `${document.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "tungsten-app"}.html`;
+    downloadText(name, html, "text/html");
+    return name;
+  }
+  function wireOfflineDownload({ file, filename, app } = {}) {
+    const name = filename || (app ? `tungsten-${String(app).replace(/^tungsten-/, "")}.html` : void 0);
+    document.querySelectorAll('[data-shell="offline-html"]').forEach((button) => {
+      button.addEventListener("click", async () => {
+        const original = button.disabled;
+        button.disabled = true;
+        try {
+          const saved = await downloadOfflineHtml({ file, filename: name });
+          toast(`Offline copy downloaded: ${saved}. Open it any time, even without a network.`);
+        } catch (error) {
+          toast(error?.message || "Could not create the offline copy. Use Version B from the repository instead.");
+        } finally {
+          button.disabled = original;
+        }
+      });
+    });
+  }
+  var toastTimer = null;
+  function toast(message, { duration = 3400 } = {}) {
+    if (!message) return;
+    let region = document.getElementById("toast-region");
+    if (!region) {
+      region = document.createElement("div");
+      region.id = "toast-region";
+      region.className = "toast-region";
+      region.setAttribute("role", "status");
+      region.setAttribute("aria-live", "polite");
+      document.body.appendChild(region);
+    }
+    region.innerHTML = `<div class="toast">${icon("info")}<span>${esc(message)}</span></div>`;
+    region.classList.add("is-visible");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => region.classList.remove("is-visible"), duration);
+  }
+  var activeClose = null;
+  var returnFocus = null;
+  function closeModal() {
+    const root = document.getElementById("modal-root");
+    if (root) root.innerHTML = "";
+    document.body.classList.remove("modal-open");
+    activeClose = null;
+    if (returnFocus && typeof returnFocus.focus === "function") returnFocus.focus({ preventScroll: true });
+    returnFocus = null;
+  }
+  function openModal({ title, html, onMount }) {
+    let root = document.getElementById("modal-root");
+    if (!root) {
+      root = document.createElement("div");
+      root.id = "modal-root";
+      document.body.appendChild(root);
+    }
+    returnFocus = document.activeElement;
+    root.innerHTML = `<div class="modal-backdrop" data-modal-backdrop>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
+      <header class="modal__head"><h2 id="modal-title">${esc(title)}</h2><button type="button" class="icon-btn" data-modal-close aria-label="Close dialog">${icon("x")}</button></header>
+      <div class="modal__body">${html}</div>
+    </div>
+  </div>`;
+    document.body.classList.add("modal-open");
+    const modal = root.querySelector(".modal");
+    const closeButton = root.querySelector("[data-modal-close]");
+    const backdrop = root.querySelector("[data-modal-backdrop]");
+    closeButton.addEventListener("click", closeModal);
+    backdrop.addEventListener("mousedown", (event) => {
+      if (event.target === backdrop) closeModal();
+    });
+    activeClose = closeModal;
+    onMount?.(modal, closeModal);
+    modal.focus({ preventScroll: true });
+    modal.addEventListener("keydown", (event) => {
+      if (event.key !== "Tab") return;
+      const focusable = Array.from(modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter((el) => !el.disabled && el.offsetParent !== null);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+    return closeModal;
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && activeClose) {
+      activeClose();
+      return;
+    }
+    if (event.key === "Escape" && document.body.classList.contains("nav-open")) {
+      document.body.classList.remove("nav-open");
+      const scrim = document.getElementById("sidebar-scrim");
+      if (scrim) scrim.hidden = true;
+      const menu = document.querySelector('[data-shell="menu"]');
+      if (menu) menu.setAttribute("aria-expanded", "false");
+    }
+  });
+  function mountBackupControls(root, { app, label, getState, applyState, onReset, aliases = [] }) {
+    if (!root) return;
+    root.querySelectorAll("[data-backup-export]").forEach((button) => {
+      button.addEventListener("click", () => {
+        try {
+          exportBackupFile(app, getState());
+          toast("Backup downloaded as JSON.");
+        } catch (error) {
+          toast(error?.message || "Could not create the backup file.");
+        }
+      });
+    });
+    let input = root.querySelector("input[data-backup-file]");
+    if (!input) {
+      input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".json,application/json";
+      input.hidden = true;
+      input.dataset.backupFile = "";
+      root.appendChild(input);
+    }
+    root.querySelectorAll("[data-backup-import]").forEach((button) => {
+      button.addEventListener("click", () => {
+        input.value = "";
+        input.click();
+      });
+    });
+    input.addEventListener("change", async () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        const text = await readFileText(file);
+        const state2 = parseBackup(app, text, { label, aliases });
+        await applyState(state2);
+        toast("Backup imported. Your data has been restored.");
+      } catch (error) {
+        toast(error?.message || "Could not import that backup.");
+      }
+    });
+    root.querySelectorAll("[data-backup-reset]").forEach((button) => {
+      button.addEventListener("click", () => {
+        openModal({
+          title: "Reset all data?",
+          html: `<p class="modal-lead">This erases the saved settings and data for ${esc(label)} on this device. Export a backup first if you may want it back.</p>
+          <div class="modal-actions">
+            <button type="button" class="btn btn--secondary" data-reset-cancel>Cancel</button>
+            <button type="button" class="btn btn--danger" data-reset-confirm>Reset everything</button>
+          </div>`,
+          onMount(modal, close) {
+            modal.querySelector("[data-reset-cancel]")?.addEventListener("click", close);
+            modal.querySelector("[data-reset-confirm]")?.addEventListener("click", () => {
+              onReset();
+              close();
+              toast("All local data was reset.");
+            });
+          }
+        });
+      });
+    });
+  }
+  function backupSectionHtml() {
+    return `<section class="settings-section">
+    <h3>${icon("download")} Backup &amp; reset</h3>
+    <p class="settings-about">Settings and data live in this browser only. The backup is one JSON file: <code>{ app: "tungsten-&lt;name&gt;", version: 1, state }</code>.</p>
+    <div class="modal-actions modal-actions--left">
+      <button type="button" class="btn btn--secondary btn--sm" data-backup-export>${icon("download")} Export JSON</button>
+      <button type="button" class="btn btn--secondary btn--sm" data-backup-import>${icon("upload")} Import backup</button>
+      <button type="button" class="btn btn--ghost btn--sm btn--danger-text" data-backup-reset>${icon("rotate")} Reset all data</button>
+    </div>
+  </section>`;
+  }
+
+  // version-a/js/markdown.js
+  function escapeHtml(value = "") {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  }
+  function safeUrl(url) {
+    const value = String(url || "").trim();
+    if (/^(https?:|mailto:|#|\/|\.\/|\.\.\/)/i.test(value)) return value;
+    return "#";
+  }
+  function renderInline(source) {
+    const codeSpans = [];
+    let text = escapeHtml(source).replace(/`([^`]+)`/g, (_, code) => {
+      codeSpans.push(code);
+      return `\0${codeSpans.length - 1}\0`;
+    });
+    text = text.replace(
+      /!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g,
+      (_, alt, url) => `<img src="${safeUrl(url)}" alt="${alt}" loading="lazy">`
+    );
+    text = text.replace(
+      /\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g,
+      (_, label, url) => `<a href="${safeUrl(url)}" target="_blank" rel="noopener">${label}</a>`
+    );
+    text = text.replace(/\*\*\*([^*]+)\*\*\*/g, "<strong><em>$1</em></strong>");
+    text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    text = text.replace(/__([^_]+)__/g, "<strong>$1</strong>");
+    text = text.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+    text = text.replace(/(^|[^_\w])_([^_\n]+)_/g, "$1<em>$2</em>");
+    text = text.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+    text = text.replace(/\u0000(\d+)\u0000/g, (_, index) => `<code>${codeSpans[Number(index)]}</code>`);
+    return text;
+  }
+  var LIST_RE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+  var HEADING_RE = /^(#{1,6})\s+(.*)$/;
+  var HR_RE = /^(\*\s*){3,}$|^(-\s*){3,}$|^(_\s*){3,}$/;
+  function parseBlocks(markdown) {
+    const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
+    const blocks = [];
+    let index = 0;
+    while (index < lines.length) {
+      const line = lines[index];
+      if (!line.trim()) {
+        index += 1;
+        continue;
+      }
+      const fence = line.match(/^\s*```(\S*)\s*$/);
+      if (fence) {
+        const code = [];
+        index += 1;
+        while (index < lines.length && !/^\s*```\s*$/.test(lines[index])) {
+          code.push(lines[index]);
+          index += 1;
+        }
+        index += 1;
+        blocks.push({ type: "code", lang: fence[1] || "", text: code.join("\n") });
+        continue;
+      }
+      const heading = line.match(HEADING_RE);
+      if (heading) {
+        blocks.push({ type: "heading", level: heading[1].length, text: heading[2].trim() });
+        index += 1;
+        continue;
+      }
+      if (HR_RE.test(line.trim())) {
+        blocks.push({ type: "hr" });
+        index += 1;
+        continue;
+      }
+      if (/^\s*>\s?/.test(line)) {
+        const quote = [];
+        while (index < lines.length && /^\s*>\s?/.test(lines[index])) {
+          quote.push(lines[index].replace(/^\s*>\s?/, ""));
+          index += 1;
+        }
+        blocks.push({ type: "quote", text: quote.join("\n") });
+        continue;
+      }
+      if (LIST_RE.test(line)) {
+        const items = [];
+        while (index < lines.length && LIST_RE.test(lines[index])) {
+          const match = lines[index].match(LIST_RE);
+          const indent = Math.min(3, Math.floor(match[1].replace(/\t/g, "  ").length / 2));
+          let text = match[3];
+          let checked = null;
+          const task = text.match(/^\[([ xX])\]\s+(.*)$/);
+          if (task) {
+            checked = task[1].toLowerCase() === "x";
+            text = task[2];
+          }
+          items.push({ text, indent, checked });
+          index += 1;
+        }
+        blocks.push({ type: "list", ordered: /\d/.test(line.trim()[0]), items });
+        continue;
+      }
+      const paragraph2 = [];
+      while (index < lines.length && lines[index].trim()) {
+        const current = lines[index];
+        if (paragraph2.length && (HEADING_RE.test(current) || LIST_RE.test(current) || /^\s*```/.test(current) || /^\s*>\s?/.test(current) || HR_RE.test(current.trim()))) break;
+        paragraph2.push(current.trim());
+        index += 1;
+      }
+      blocks.push({ type: "paragraph", text: paragraph2.join("\n") });
+    }
+    return blocks;
+  }
+  function renderList(block) {
+    const tag = block.ordered ? "ol" : "ul";
+    const items = block.items.map((item) => {
+      const indent = item.indent ? ` style="margin-left:${item.indent * 1.2}rem"` : "";
+      if (item.checked !== null) {
+        return `<li class="task"${indent}><input type="checkbox" disabled${item.checked ? " checked" : ""}> ${renderInline(item.text)}</li>`;
+      }
+      return `<li${indent}>${renderInline(item.text)}</li>`;
+    }).join("");
+    return `<${tag}>${items}</${tag}>`;
+  }
+  function renderMarkdown(markdown) {
+    return parseBlocks(markdown).map((block) => {
+      if (block.type === "heading") return `<h${block.level}>${renderInline(block.text)}</h${block.level}>`;
+      if (block.type === "paragraph") return `<p>${renderInline(block.text).replace(/\n/g, "<br>")}</p>`;
+      if (block.type === "list") return renderList(block);
+      if (block.type === "code") return `<pre><code>${escapeHtml(block.text)}</code></pre>`;
+      if (block.type === "quote") return `<blockquote>${renderInline(block.text).replace(/\n/g, "<br>")}</blockquote>`;
+      if (block.type === "hr") return "<hr>";
+      return "";
+    }).join("\n");
+  }
+
+  // version-a/js/docx.js
+  var MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  function xmlEscape(value = "") {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&apos;"
+    })[char]);
+  }
+  function inlineRuns(text) {
+    const runs = [];
+    const push = (value, fmt = {}) => {
+      if (value) runs.push({ text: value, ...fmt });
+    };
+    let i = 0;
+    while (i < text.length) {
+      const rest = text.slice(i);
+      const link = rest.match(/^!?\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/);
+      if (link) {
+        push(link[1] || "image");
+        i += link[0].length;
+        continue;
+      }
+      if (text.startsWith("***", i)) {
+        const end = text.indexOf("***", i + 3);
+        if (end > i + 3) {
+          push(text.slice(i + 3, end), { bold: true, italic: true });
+          i = end + 3;
+          continue;
+        }
+      }
+      if (text.startsWith("**", i) || text.startsWith("__", i)) {
+        const mark = text.slice(i, i + 2);
+        const end = text.indexOf(mark, i + 2);
+        if (end > i + 2) {
+          push(text.slice(i + 2, end), { bold: true });
+          i = end + 2;
+          continue;
+        }
+      }
+      if (text.startsWith("~~", i)) {
+        const end = text.indexOf("~~", i + 2);
+        if (end > i + 2) {
+          push(text.slice(i + 2, end), { strike: true });
+          i = end + 2;
+          continue;
+        }
+      }
+      if (text[i] === "`") {
+        const end = text.indexOf("`", i + 1);
+        if (end > i + 1) {
+          push(text.slice(i + 1, end), { code: true });
+          i = end + 1;
+          continue;
+        }
+      }
+      if ((text[i] === "*" || text[i] === "_") && (i === 0 || /\s/.test(text[i - 1]))) {
+        const mark = text[i];
+        const end = text.indexOf(mark, i + 1);
+        if (end > i + 1 && !/\s/.test(text[i + 1])) {
+          push(text.slice(i + 1, end), { italic: true });
+          i = end + 1;
+          continue;
+        }
+      }
+      let j = i + 1;
+      while (j < text.length && !"*_`~[!".includes(text[j])) j += 1;
+      push(text.slice(i, j));
+      i = j;
+    }
+    return runs;
+  }
+  function runXml(run) {
+    const props = [];
+    if (run.bold) props.push("<w:b/>");
+    if (run.italic) props.push("<w:i/>");
+    if (run.strike) props.push("<w:strike/>");
+    if (run.code) props.push('<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/>');
+    const rPr = props.length ? `<w:rPr>${props.join("")}</w:rPr>` : "";
+    const parts = String(run.text).split("\n").map((line) => `<w:t xml:space="preserve">${xmlEscape(line)}</w:t>`);
+    return `<w:r>${rPr}${parts.join("<w:br/>")}</w:r>`;
+  }
+  function runsXml(text) {
+    return inlineRuns(String(text || "")).map(runXml).join("");
+  }
+  function paragraph(runs, { style, indent, border } = {}) {
+    const pPr = [];
+    if (style) pPr.push(`<w:pStyle w:val="${style}"/>`);
+    if (indent) pPr.push(`<w:ind w:left="${indent}"/>`);
+    if (border) pPr.push('<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="999999"/></w:pBdr>');
+    return `<w:p>${pPr.length ? `<w:pPr>${pPr.join("")}</w:pPr>` : ""}${runs}</w:p>`;
+  }
+  function blocksToXml(markdown) {
+    const out = [];
+    for (const block of parseBlocks(markdown)) {
+      if (block.type === "heading") {
+        const level = Math.min(3, block.level);
+        out.push(paragraph(runsXml(block.text), { style: `Heading${level}` }));
+      } else if (block.type === "paragraph") {
+        out.push(paragraph(runsXml(block.text)));
+      } else if (block.type === "quote") {
+        out.push(paragraph(runsXml(block.text), { style: "Quote" }));
+      } else if (block.type === "code") {
+        for (const line of block.text.split("\n")) {
+          out.push(paragraph(`<w:r><w:t xml:space="preserve">${xmlEscape(line)}</w:t></w:r>`, { style: "Code" }));
+        }
+      } else if (block.type === "hr") {
+        out.push(paragraph("", { border: true }));
+      } else if (block.type === "list") {
+        block.items.forEach((item, index) => {
+          const marker = block.ordered ? `${index + 1}. ` : "\u2022 ";
+          const indent = 360 + item.indent * 360;
+          const prefix = `<w:r><w:t xml:space="preserve">${xmlEscape(marker)}</w:t></w:r>`;
+          out.push(paragraph(prefix + runsXml(item.text), { indent }));
+        });
+      }
+    }
+    return out.join("");
+  }
+  var CRC_TABLE = (() => {
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n += 1) {
+      let c = n;
+      for (let k = 0; k < 8; k += 1) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+      table[n] = c >>> 0;
+    }
+    return table;
+  })();
+  function crc32(bytes) {
+    let c = 4294967295;
+    for (let i = 0; i < bytes.length; i += 1) c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ c >>> 8;
+    return (c ^ 4294967295) >>> 0;
+  }
+  function zipStore(files) {
+    const encoder = new TextEncoder();
+    const entries = files.map((file) => ({
+      name: encoder.encode(file.name),
+      data: typeof file.data === "string" ? encoder.encode(file.data) : file.data
+    }));
+    const chunks = [];
+    const central = [];
+    let offset = 0;
+    for (const entry of entries) {
+      const crc = crc32(entry.data);
+      const local = new Uint8Array(30 + entry.name.length);
+      const lv = new DataView(local.buffer);
+      lv.setUint32(0, 67324752, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 2048, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, entry.data.length, true);
+      lv.setUint32(22, entry.data.length, true);
+      lv.setUint16(26, entry.name.length, true);
+      local.set(entry.name, 30);
+      chunks.push(local, entry.data);
+      const cd = new Uint8Array(46 + entry.name.length);
+      const cv = new DataView(cd.buffer);
+      cv.setUint32(0, 33639248, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 2048, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, entry.data.length, true);
+      cv.setUint32(24, entry.data.length, true);
+      cv.setUint16(28, entry.name.length, true);
+      cv.setUint32(42, offset, true);
+      cd.set(entry.name, 46);
+      central.push(cd);
+      offset += local.length + entry.data.length;
+    }
+    const centralSize = central.reduce((sum, item) => sum + item.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 101010256, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    const out = new Uint8Array(offset + centralSize + eocd.length);
+    let pos = 0;
+    for (const chunk of chunks) {
+      out.set(chunk, pos);
+      pos += chunk.length;
+    }
+    for (const item of central) {
+      out.set(item, pos);
+      pos += item.length;
+    }
+    out.set(eocd, pos);
+    return out;
+  }
+  var CONTENT_TYPES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+</Types>`;
+  var ROOT_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+</Relationships>`;
+  var DOCUMENT_RELS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+  var STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault>
+<w:pPrDefault><w:pPr><w:spacing w:after="140" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="320" w:after="140"/></w:pPr><w:rPr><w:b/><w:sz w:val="40"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="260" w:after="120"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="220" w:after="100"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:shd w:val="clear" w:color="auto" w:fill="F3F4F6"/></w:pPr><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:pPr><w:ind w:left="480"/><w:pBdr><w:left w:val="single" w:sz="12" w:space="8" w:color="C64531"/></w:pBdr></w:pPr><w:rPr><w:i/><w:color w:val="4B5563"/></w:rPr></w:style>
+</w:styles>`;
+  function coreXml(title) {
+    const now = (/* @__PURE__ */ new Date()).toISOString().replace(/\.\d+Z$/, "Z");
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<dc:title>${xmlEscape(title || "Untitled document")}</dc:title><dc:creator>Tungsten Write</dc:creator>
+<dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified>
+</cp:coreProperties>`;
+  }
+  function buildDocx(title, markdown) {
+    const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${blocksToXml(markdown)}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    return zipStore([
+      { name: "[Content_Types].xml", data: CONTENT_TYPES },
+      { name: "_rels/.rels", data: ROOT_RELS },
+      { name: "word/document.xml", data: documentXml },
+      { name: "word/styles.xml", data: STYLES },
+      { name: "word/_rels/document.xml.rels", data: DOCUMENT_RELS },
+      { name: "docProps/core.xml", data: coreXml(title) }
+    ]);
+  }
+  function exportDocxFile(filename, title, markdown) {
+    const bytes = buildDocx(title, markdown);
+    const blob = new Blob([bytes], { type: MIME });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    return bytes;
+  }
+
+  // version-a/js/exporters.js
+  function slugify(title) {
+    const slug = String(title || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    return slug || "untitled";
+  }
+  function exportMarkdown(doc) {
+    const name = `${slugify(doc.title)}.md`;
+    downloadText(name, doc.content || "", "text/markdown");
+    return name;
+  }
+  var HTML_STYLE = `
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 760px; padding: 48px 24px 72px; color: #1a2230; background: #fffdf8;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 17px; line-height: 1.65; }
+h1, h2, h3, h4, h5, h6 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; line-height: 1.2; margin: 1.6em 0 0.5em; }
+h1 { font-size: 2.1rem; margin-top: 0; } h2 { font-size: 1.55rem; } h3 { font-size: 1.25rem; }
+p { margin: 0 0 1em; } a { color: #c64531; } img { max-width: 100%; height: auto; border-radius: 8px; }
+blockquote { margin: 1.2em 0; padding: 0.2em 1em; border-left: 4px solid #c64531; color: #4b5563; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; background: #f1ece1; padding: 0.12em 0.35em; border-radius: 5px; }
+pre { background: #f1ece1; padding: 14px 16px; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+hr { border: 0; border-top: 1px solid #e3dccf; margin: 2em 0; }
+ul, ol { padding-left: 1.4em; margin: 0 0 1em; } li { margin: 0.25em 0; }
+li.task { list-style: none; margin-left: -1.3em; }
+table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+th, td { border: 1px solid #e3dccf; padding: 6px 10px; text-align: left; }
+@media print { body { max-width: none; padding: 0; background: #fff; color: #000; } a { color: #000; } }
+`;
+  function buildStandaloneHtml(doc) {
+    const title = doc.title || "Untitled document";
+    const body = renderMarkdown(doc.content || "");
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="Tungsten Write">
+<title>${escapeHtml(title)}</title>
+<style>${HTML_STYLE}</style>
+</head>
+<body>
+<article>
+${body}
+</article>
+</body>
+</html>
+`;
+  }
+  function exportHtml(doc) {
+    const name = `${slugify(doc.title)}.html`;
+    downloadText(name, buildStandaloneHtml(doc), "text/html");
+    return name;
+  }
+  function exportPdf() {
+    window.print();
+  }
+  function exportDocx(doc) {
+    const name = `${slugify(doc.title)}.docx`;
+    exportDocxFile(name, doc.title, doc.content || "");
+    return name;
+  }
+
+  // version-a/js/storage.js
+  var STORAGE_KEY = "tungsten-write.v1";
+  function createId() {
+    return "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+  function defaultState() {
+    const now = Date.now();
+    const doc = {
+      id: createId(),
+      title: "Untitled document",
+      content: "",
+      createdAt: now,
+      updatedAt: now
+    };
+    return {
+      version: 1,
+      activeId: doc.id,
+      docs: [doc],
+      settings: { preview: true }
+    };
+  }
+  function normalizeDoc(raw) {
+    const now = Date.now();
+    const id = typeof raw?.id === "string" && raw.id ? raw.id : createId();
+    return {
+      id,
+      title: typeof raw?.title === "string" ? raw.title : "Untitled document",
+      content: typeof raw?.content === "string" ? raw.content : "",
+      createdAt: Number.isFinite(raw?.createdAt) ? raw.createdAt : now,
+      updatedAt: Number.isFinite(raw?.updatedAt) ? raw.updatedAt : now
+    };
+  }
+  function normalizeState(raw) {
+    if (!raw || typeof raw !== "object") return defaultState();
+    const docs = Array.isArray(raw.docs) ? raw.docs.map(normalizeDoc) : [];
+    if (!docs.length) return defaultState();
+    const activeId = docs.some((doc) => doc.id === raw.activeId) ? raw.activeId : docs[0].id;
+    return {
+      version: 1,
+      activeId,
+      docs,
+      settings: {
+        preview: raw.settings?.preview !== false
+      }
+    };
+  }
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      return normalizeState(JSON.parse(raw));
+    } catch {
+      return defaultState();
+    }
+  }
+  function saveState(state2) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state2));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function resetState() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+    }
+    return defaultState();
+  }
+  function activeDoc(state2) {
+    return state2.docs.find((doc) => doc.id === state2.activeId) || state2.docs[0];
+  }
+  function countWords(text) {
+    const trimmed = String(text || "").trim();
+    return trimmed ? trimmed.split(/\s+/).length : 0;
+  }
+  function readingMinutes(words) {
+    return words ? Math.max(1, Math.round(words / 200)) : 0;
+  }
+
+  // version-a/js/main.js
+  var $ = (selector) => document.querySelector(selector);
+  var focusMode = new URLSearchParams(location.search).get("mode") === "focus";
+  var state = loadState();
+  var saveTimer = null;
+  var savedAt = Date.now();
+  var els = {
+    docList: $("#doc-list"),
+    title: $("#doc-title"),
+    titleTop: $("#doc-title-top"),
+    editor: $("#editor"),
+    preview: $("#preview"),
+    wordCount: $("#word-count"),
+    charCount: $("#char-count"),
+    readTime: $("#read-time"),
+    saveStatus: $("#save-status"),
+    togglePreview: $("#toggle-preview"),
+    focusBtn: $("#focus-btn"),
+    focusExit: $("#focus-exit")
+  };
+  function setSaveStatus(text) {
+    if (els.saveStatus) els.saveStatus.textContent = text;
+  }
+  function flushSave() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    const ok = saveState(state);
+    savedAt = Date.now();
+    setSaveStatus(ok ? "Saved" : "Storage full");
+    return ok;
+  }
+  function scheduleSave() {
+    setSaveStatus("Saving\u2026");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushSave, 250);
+  }
+  function renderSidebar() {
+    if (!els.docList) return;
+    els.docList.innerHTML = state.docs.map((doc) => {
+      const active = doc.id === state.activeId;
+      const words = countWords(doc.content);
+      const title = doc.title || "Untitled document";
+      return `<div class="doc-item${active ? " is-active" : ""}">
+      <button type="button" class="doc-open" data-open-doc="${esc(doc.id)}"${active ? ' aria-current="true"' : ""}>
+        <span class="doc-item__title">${esc(title)}</span>
+        <span class="doc-item__meta">${words} ${words === 1 ? "word" : "words"}</span>
+      </button>
+      <button type="button" class="doc-delete" data-delete-doc="${esc(doc.id)}" aria-label="Delete ${esc(title)}" title="Delete document">${icon("x")}</button>
+    </div>`;
+    }).join("");
+  }
+  function updateCounters() {
+    const doc = activeDoc(state);
+    const words = countWords(doc.content);
+    if (els.wordCount) els.wordCount.textContent = `${words} ${words === 1 ? "word" : "words"}`;
+    if (els.charCount) els.charCount.textContent = `${doc.content.length} ${doc.content.length === 1 ? "character" : "characters"}`;
+    const minutes = readingMinutes(words);
+    if (els.readTime) els.readTime.textContent = `${minutes} min read`;
+  }
+  function updatePreview() {
+    if (!els.preview) return;
+    const doc = activeDoc(state);
+    const html = renderMarkdown(doc.content || "");
+    els.preview.innerHTML = html || '<p class="preview-empty">Live preview appears here as you write.</p>';
+  }
+  function renderEditor() {
+    const doc = activeDoc(state);
+    if (els.title) els.title.value = doc.title;
+    if (els.titleTop) els.titleTop.textContent = doc.title || "Untitled document";
+    if (els.editor) els.editor.value = doc.content;
+    updatePreview();
+    updateCounters();
+    setSaveStatus("Saved");
+  }
+  function renderAll() {
+    renderSidebar();
+    renderEditor();
+    const previewOn = state.settings.preview !== false;
+    document.body.classList.toggle("preview-hidden", !previewOn);
+    if (els.togglePreview) {
+      els.togglePreview.setAttribute("aria-pressed", String(previewOn));
+      els.togglePreview.textContent = previewOn ? "Hide preview" : "Show preview";
+    }
+  }
+  function touchActive() {
+    const doc = activeDoc(state);
+    doc.updatedAt = Date.now();
+  }
+  function newDocument() {
+    flushSave();
+    const now = Date.now();
+    const doc = { id: createId(), title: "Untitled document", content: "", createdAt: now, updatedAt: now };
+    state.docs.unshift(doc);
+    state.activeId = doc.id;
+    flushSave();
+    renderAll();
+    if (els.title) {
+      els.title.focus();
+      els.title.select();
+    }
+  }
+  function openDocument(id) {
+    if (id === state.activeId || !state.docs.some((doc) => doc.id === id)) return;
+    flushSave();
+    state.activeId = id;
+    flushSave();
+    renderAll();
+    document.body.classList.remove("nav-open");
+    const scrim = $("#sidebar-scrim");
+    if (scrim) scrim.hidden = true;
+    els.editor?.focus();
+  }
+  function deleteDocument(id) {
+    const doc = state.docs.find((item) => item.id === id);
+    if (!doc) return;
+    openModal({
+      title: "Delete document?",
+      html: `<p class="modal-lead">Delete \u201C${esc(doc.title || "Untitled document")}\u201D? This cannot be undone.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn--secondary" data-delete-cancel>Cancel</button>
+        <button type="button" class="btn btn--danger" data-delete-confirm>Delete</button>
+      </div>`,
+      onMount(modal, close) {
+        modal.querySelector("[data-delete-cancel]")?.addEventListener("click", close);
+        modal.querySelector("[data-delete-confirm]")?.addEventListener("click", () => {
+          state.docs = state.docs.filter((item) => item.id !== id);
+          if (!state.docs.length) state = defaultState();
+          if (!state.docs.some((item) => item.id === state.activeId)) state.activeId = state.docs[0].id;
+          flushSave();
+          renderAll();
+          close();
+          toast("Document deleted.");
+        });
+      }
+    });
+  }
+  function openSettings() {
+    openModal({
+      title: "Settings",
+      html: `<section class="settings-section">
+      <h3>${icon("info")} Tungsten Write</h3>
+      <p class="settings-about">Markdown editor with live preview, instant local autosave and zero-dependency exporters (.md, .html, .pdf, .docx). Everything stays in this browser.</p>
+      <div class="settings-links">
+        <a class="btn btn--secondary btn--sm" href="?mode=focus">${icon("sun")} Open Focus mode</a>
+      </div>
+    </section>
+    ${backupSectionHtml()}`,
+      onMount(modal) {
+        mountBackupControls(modal, {
+          app: "write",
+          label: "Tungsten Write",
+          getState: () => state,
+          applyState: (next) => {
+            state = normalizeState(next);
+            flushSave();
+            renderAll();
+          },
+          onReset: () => {
+            state = resetState();
+            flushSave();
+            renderAll();
+          }
+        });
+      }
+    });
+  }
+  function wireEvents() {
+    $("#new-doc")?.addEventListener("click", newDocument);
+    $("#settings-btn")?.addEventListener("click", openSettings);
+    els.docList?.addEventListener("click", (event) => {
+      const open = event.target.closest("[data-open-doc]");
+      if (open) {
+        openDocument(open.dataset.openDoc);
+        return;
+      }
+      const remove = event.target.closest("[data-delete-doc]");
+      if (remove) deleteDocument(remove.dataset.deleteDoc);
+    });
+    els.title?.addEventListener("input", () => {
+      const doc = activeDoc(state);
+      doc.title = els.title.value;
+      if (els.titleTop) els.titleTop.textContent = doc.title || "Untitled document";
+      touchActive();
+      scheduleSave();
+      renderSidebar();
+    });
+    els.editor?.addEventListener("input", () => {
+      const doc = activeDoc(state);
+      doc.content = els.editor.value;
+      touchActive();
+      updatePreview();
+      updateCounters();
+      scheduleSave();
+      renderSidebar();
+    });
+    els.togglePreview?.addEventListener("click", () => {
+      state.settings.preview = state.settings.preview === false;
+      flushSave();
+      renderAll();
+    });
+    document.querySelectorAll("[data-export]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const doc = activeDoc(state);
+        flushSave();
+        const format = button.dataset.export;
+        try {
+          if (format === "md") {
+            toast(`Markdown exported: ${exportMarkdown(doc)}`);
+          } else if (format === "html") {
+            toast(`HTML exported: ${exportHtml(doc)}`);
+          } else if (format === "docx") {
+            toast(`Word document exported: ${exportDocx(doc)}`);
+          } else if (format === "pdf") {
+            exportPdf();
+            toast("Print dialog opened. Choose \u201CSave as PDF\u201D.");
+          }
+        } catch (error) {
+          toast(error?.message || "Could not export this document.");
+        }
+      });
+    });
+    els.focusExit?.addEventListener("click", (event) => {
+      event.preventDefault();
+      location.href = location.pathname;
+    });
+    document.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        flushSave();
+        toast("Saved locally.");
+      }
+      if (event.key === "Escape" && focusMode) {
+        location.href = location.pathname;
+      }
+    });
+    window.addEventListener("pagehide", flushSave);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flushSave();
+    });
+  }
+  function boot() {
+    if (focusMode) document.body.classList.add("focus-mode");
+    initShell({
+      themeKey: "write.theme",
+      defaultTheme: "light",
+      offlineFile: "../version-b/index.html",
+      app: "write"
+    });
+    if (!window.__TUNGSTEN_SINGLE_FILE__ && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {
+      });
+    }
+    if (els.focusBtn) {
+      els.focusBtn.href = focusMode ? location.pathname : "?mode=focus";
+      els.focusBtn.textContent = focusMode ? "Exit focus" : "Focus";
+    }
+    wireEvents();
+    renderAll();
+    if (!focusMode) els.editor?.focus();
+  }
+  boot();
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "Tungsten Write",
+  "short_name": "Write",
+  "description": "Lightweight Markdown editor with live preview, local autosave, focus mode and .md, .html, .pdf and .docx export.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2eee5",
+  "theme_color": "#f2eee5",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
