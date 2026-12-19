@@ -26,10 +26,14 @@ A lightweight, browser-only Markdown editor with a live rich preview, instant lo
 - **Zero-dependency exporters**
   - `.md` — raw Markdown.
   - `.html` — standalone, styled, print-friendly HTML file.
-  - `.pdf` — print-ready via `@media print` and the browser print dialog (choose "Save as PDF").
-  - `.docx` — minimal valid OOXML Word document built in pure JavaScript (uncompressed ZIP + CRC32, `word/document.xml`, `word/styles.xml`, core properties). Markdown tables export as real Word tables with a bold header row.
+  - `.pdf` — print-ready layout via `@media print` and the browser print dialog (choose "Save as PDF").
+  - `.docx` — lightweight valid OOXML Word document built in pure JavaScript (uncompressed ZIP + CRC32, `word/document.xml`, `word/styles.xml`, core properties). Markdown tables export as real Word tables with a bold header row. It opens in Word and LibreOffice with basic headings, paragraphs and tables, but it does not promise full Word layout parity.
 - **Offline PWA** — service worker caches the whole app, plus a "Download Offline HTML" button that saves the single-file app.
 - **Dark and light themes**, shared Tungsten design tokens and 48px top bar.
+
+## Keep a backup
+
+Your documents live in this browser's `localStorage`. Clearing browser cache or site data wipes them. Use **Settings → Export JSON** regularly to save a backup file you can import later or on another device.
 
 ## Backup contract
 

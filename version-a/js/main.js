@@ -182,7 +182,7 @@ function openSettings() {
     title: 'Settings',
     html: `<section class="settings-section">
       <h3>${icon('info')} Tungsten Write</h3>
-      <p class="settings-about">Markdown editor with live preview, instant local autosave and zero-dependency exporters (.md, .html, .pdf, .docx). Everything stays in this browser.</p>
+      <p class="settings-about">Markdown editor with live preview, instant local autosave and zero-dependency exporters: .md, .html, print-ready .pdf and lightweight .docx. Export JSON below keeps a backup. Clearing browser cache or site data wipes your documents from this browser.</p>
       <div class="settings-links">
         <a class="btn btn--secondary btn--sm" href="?mode=focus">${icon('sun')} Open Focus mode</a>
       </div>
