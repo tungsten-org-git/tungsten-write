@@ -15,7 +15,7 @@ A lightweight, browser-only Markdown editor with a live rich preview, instant lo
 
 - **Live (Version A, PWA):** https://tungsten-org-tungsten-write.static.hf.space/
 - **Focus mode:** https://tungsten-org-tungsten-write.static.hf.space/?mode=focus
-- **Single-file offline build (Version B):** [`version-b/tungsten-write.html`](version-b/tungsten-write.html) — 94 KB, under the 500 KB budget. Open from `file://`, no network needed.
+- **Single-file offline build (Version B):** [`version-b/tungsten-write.html`](version-b/tungsten-write.html) — about 101 KB, under the 500 KB budget. Open from `file://`, no network needed.
 
 ## Features
 

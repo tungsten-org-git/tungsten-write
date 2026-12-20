@@ -6,41 +6,55 @@ import { parseBlocks } from './markdown.js';
 const MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 function xmlEscape(value = '') {
-  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'
-  }[char]));
+  return String(value ?? '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'
+    }[char]));
 }
 
 /* ---------- Inline Markdown -> runs ---------- */
-function inlineRuns(text) {
+function inlineRuns(text, fmt = {}, depth = 0) {
   const runs = [];
-  const push = (value, fmt = {}) => { if (value) runs.push({ text: value, ...fmt }); };
+  const push = (value, extra = {}) => { if (value) runs.push({ text: value, ...fmt, ...extra }); };
+  const pushNested = (value, extra) => {
+    for (const run of inlineRuns(value, { ...fmt, ...extra }, depth + 1)) runs.push(run);
+  };
   let i = 0;
   while (i < text.length) {
     const rest = text.slice(i);
     const link = rest.match(/^!?\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/);
-    if (link) { push(link[1] || 'image'); i += link[0].length; continue; }
-    if (text.startsWith('***', i)) {
-      const end = text.indexOf('***', i + 3);
-      if (end > i + 3) { push(text.slice(i + 3, end), { bold: true, italic: true }); i = end + 3; continue; }
-    }
-    if (text.startsWith('**', i) || text.startsWith('__', i)) {
-      const mark = text.slice(i, i + 2);
-      const end = text.indexOf(mark, i + 2);
-      if (end > i + 2) { push(text.slice(i + 2, end), { bold: true }); i = end + 2; continue; }
-    }
-    if (text.startsWith('~~', i)) {
-      const end = text.indexOf('~~', i + 2);
-      if (end > i + 2) { push(text.slice(i + 2, end), { strike: true }); i = end + 2; continue; }
+    if (link) { pushNested(link[1] || 'image', {}); i += link[0].length; continue; }
+    if (depth < 4) {
+      if (text.startsWith('***', i)) {
+        const end = text.indexOf('***', i + 3);
+        if (end > i + 3) { pushNested(text.slice(i + 3, end), { bold: true, italic: true }); i = end + 3; continue; }
+      }
+      if (text.startsWith('**', i) || text.startsWith('__', i)) {
+        const mark = text.slice(i, i + 2);
+        const end = text.indexOf(mark, i + 2);
+        if (end > i + 2) { pushNested(text.slice(i + 2, end), { bold: true }); i = end + 2; continue; }
+      }
+      if (text.startsWith('~~', i)) {
+        const end = text.indexOf('~~', i + 2);
+        if (end > i + 2) { pushNested(text.slice(i + 2, end), { strike: true }); i = end + 2; continue; }
+      }
     }
     if (text[i] === '`') {
       const end = text.indexOf('`', i + 1);
       if (end > i + 1) { push(text.slice(i + 1, end), { code: true }); i = end + 1; continue; }
     }
-    if ((text[i] === '*' || text[i] === '_') && (i === 0 || /\s/.test(text[i - 1]))) {
+    if (depth < 4 && (text[i] === '*' || text[i] === '_')) {
       const mark = text[i];
+      const prev = i === 0 ? '' : text[i - 1];
+      // Stars may open anywhere (also after a space); underscores may not open inside a word.
+      const opensWord = mark === '*' ? true : !/[\w_]/.test(prev);
       const end = text.indexOf(mark, i + 1);
-      if (end > i + 1 && !/\s/.test(text[i + 1])) { push(text.slice(i + 1, end), { italic: true }); i = end + 1; continue; }
+      if (opensWord && !/\s/.test(text[i + 1] || '') && end > i + 1) {
+        pushNested(text.slice(i + 1, end), { italic: true });
+        i = end + 1;
+        continue;
+      }
     }
     let j = i + 1;
     while (j < text.length && !'*_`~[!'.includes(text[j])) j += 1;
@@ -111,14 +125,17 @@ function blocksToXml(markdown) {
     } else if (block.type === 'table') {
       out.push(tableXml(block));
     } else if (block.type === 'list') {
+      const start = block.ordered ? (block.start || 1) : 1;
       block.items.forEach((item, index) => {
-        const marker = block.ordered ? `${index + 1}. ` : '• ';
+        const marker = block.ordered ? `${start + index}. ` : '• ';
         const indent = 360 + item.indent * 360;
         const prefix = `<w:r><w:t xml:space="preserve">${xmlEscape(marker)}</w:t></w:r>`;
         out.push(paragraph(prefix + runsXml(item.text), { indent }));
       });
     }
   }
+  // Word expects a paragraph after the last table and in an empty document.
+  if (!out.length || out[out.length - 1].startsWith('<w:tbl>')) out.push(paragraph(''));
   return out.join('');
 }
 

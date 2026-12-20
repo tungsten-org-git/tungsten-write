@@ -1116,27 +1116,43 @@ ${document.documentElement.outerHTML}`;
     if (/^(https?:|mailto:|#|\/|\.\/|\.\.\/)/i.test(value)) return value;
     return "#";
   }
+  function renderEmphasis(text) {
+    const tokens = [];
+    const stash = (html) => {
+      tokens.push(html);
+      return `${tokens.length - 1}`;
+    };
+    let out = String(text ?? "");
+    out = out.replace(/\*\*\*(?!\s)([^*]+?)\*\*\*/g, (_, inner) => stash(`<strong><em>${renderEmphasis(inner)}</em></strong>`));
+    out = out.replace(/\*\*((?:(?!\*\*)[\s\S])+?)\*\*/g, (_, inner) => stash(`<strong>${renderEmphasis(inner)}</strong>`));
+    out = out.replace(/__((?:(?!__)[\s\S])+?)__/g, (_, inner) => stash(`<strong>${renderEmphasis(inner)}</strong>`));
+    out = out.replace(/(^|[^*])\*([^*\n]+?)\*/g, (_, pre, inner) => pre + stash(`<em>${renderEmphasis(inner)}</em>`));
+    out = out.replace(/(^|[^_\w])_([^_\n]+?)_/g, (_, pre, inner) => pre + stash(`<em>${renderEmphasis(inner)}</em>`));
+    out = out.replace(/~~([^~]+?)~~/g, (_, inner) => stash(`<del>${renderEmphasis(inner)}</del>`));
+    return out.replace(/\u0001(\d+)\u0001/g, (match, index) => tokens[Number(index)] !== void 0 ? tokens[Number(index)] : match);
+  }
   function renderInline(source) {
     const codeSpans = [];
+    const linkTokens = [];
     let text = escapeHtml(source).replace(/`([^`]+)`/g, (_, code) => {
       codeSpans.push(code);
       return `\0${codeSpans.length - 1}\0`;
     });
+    const stashLink = (html) => {
+      linkTokens.push(html);
+      return `${linkTokens.length - 1}`;
+    };
     text = text.replace(
       /!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g,
-      (_, alt, url) => `<img src="${safeUrl(url)}" alt="${alt}" loading="lazy">`
+      (_, alt, url) => stashLink(`<img src="${safeUrl(url)}" alt="${alt.replace(/\u0000\d+\u0000/g, "")}" loading="lazy">`)
     );
     text = text.replace(
       /\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g,
-      (_, label, url) => `<a href="${safeUrl(url)}" target="_blank" rel="noopener">${label}</a>`
+      (_, label, url) => stashLink(`<a href="${safeUrl(url)}" target="_blank" rel="noopener">${renderEmphasis(label)}</a>`)
     );
-    text = text.replace(/\*\*\*([^*]+)\*\*\*/g, "<strong><em>$1</em></strong>");
-    text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    text = text.replace(/__([^_]+)__/g, "<strong>$1</strong>");
-    text = text.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
-    text = text.replace(/(^|[^_\w])_([^_\n]+)_/g, "$1<em>$2</em>");
-    text = text.replace(/~~([^~]+)~~/g, "<del>$1</del>");
-    text = text.replace(/\u0000(\d+)\u0000/g, (_, index) => `<code>${codeSpans[Number(index)]}</code>`);
+    text = renderEmphasis(text);
+    text = text.replace(/\u0002(\d+)\u0002/g, (match, index) => linkTokens[Number(index)] !== void 0 ? linkTokens[Number(index)] : match);
+    text = text.replace(/\u0000(\d+)\u0000/g, (match, index) => codeSpans[Number(index)] !== void 0 ? `<code>${codeSpans[Number(index)]}</code>` : match);
     return text;
   }
   var LIST_RE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
@@ -1243,10 +1259,15 @@ ${document.documentElement.outerHTML}`;
         continue;
       }
       if (LIST_RE.test(line)) {
+        const first = line.match(LIST_RE);
+        const ordered = /^\d/.test(first[2]);
+        const start = ordered ? parseInt(first[2], 10) || 1 : 1;
         const items = [];
         while (index < lines.length && LIST_RE.test(lines[index])) {
           const match = lines[index].match(LIST_RE);
-          const indent = Math.min(3, Math.floor(match[1].replace(/\t/g, "  ").length / 2));
+          const indentChars = Math.floor(match[1].replace(/\t/g, "  ").length / 2);
+          if (items.length && indentChars === 0 && /^\d/.test(match[2]) !== ordered) break;
+          const indent = Math.min(3, indentChars);
           let text = match[3];
           let checked = null;
           const task = text.match(/^\[([ xX])\]\s+(.*)$/);
@@ -1257,7 +1278,7 @@ ${document.documentElement.outerHTML}`;
           items.push({ text, indent, checked });
           index += 1;
         }
-        blocks.push({ type: "list", ordered: /\d/.test(line.trim()[0]), items });
+        blocks.push({ type: "list", ordered, start, items });
         continue;
       }
       const paragraph2 = [];
@@ -1279,6 +1300,7 @@ ${document.documentElement.outerHTML}`;
   }
   function renderList(block) {
     const tag = block.ordered ? "ol" : "ul";
+    const startAttr = block.ordered && block.start > 1 ? ` start="${block.start}"` : "";
     const items = block.items.map((item) => {
       const indent = item.indent ? ` style="margin-left:${item.indent * 1.2}rem"` : "";
       if (item.checked !== null) {
@@ -1286,7 +1308,19 @@ ${document.documentElement.outerHTML}`;
       }
       return `<li${indent}>${renderInline(item.text)}</li>`;
     }).join("");
-    return `<${tag}>${items}</${tag}>`;
+    return `<${tag}${startAttr}>${items}</${tag}>`;
+  }
+  function stripInline(text) {
+    return String(text || "").replace(/`([^`]+)`/g, "$1").replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*_~]+/g, "");
+  }
+  function markdownToText(markdown) {
+    return parseBlocks(markdown).map((block) => {
+      if (block.type === "heading" || block.type === "paragraph" || block.type === "quote") return stripInline(block.text);
+      if (block.type === "code") return block.text;
+      if (block.type === "list") return block.items.map((item) => stripInline(item.text)).join("\n");
+      if (block.type === "table") return [block.header, ...block.rows].flat().map(stripInline).join(" ");
+      return "";
+    }).filter((text) => text.trim()).join("\n");
   }
   function renderMarkdown(markdown) {
     return parseBlocks(markdown).map((block) => {
@@ -1304,7 +1338,7 @@ ${document.documentElement.outerHTML}`;
   // version-a/js/docx.js
   var MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   function xmlEscape(value = "") {
-    return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    return String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/[&<>"']/g, (char) => ({
       "&": "&amp;",
       "<": "&lt;",
       ">": "&gt;",
@@ -1312,43 +1346,48 @@ ${document.documentElement.outerHTML}`;
       "'": "&apos;"
     })[char]);
   }
-  function inlineRuns(text) {
+  function inlineRuns(text, fmt = {}, depth = 0) {
     const runs = [];
-    const push = (value, fmt = {}) => {
-      if (value) runs.push({ text: value, ...fmt });
+    const push = (value, extra = {}) => {
+      if (value) runs.push({ text: value, ...fmt, ...extra });
+    };
+    const pushNested = (value, extra) => {
+      for (const run of inlineRuns(value, { ...fmt, ...extra }, depth + 1)) runs.push(run);
     };
     let i = 0;
     while (i < text.length) {
       const rest = text.slice(i);
       const link = rest.match(/^!?\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/);
       if (link) {
-        push(link[1] || "image");
+        pushNested(link[1] || "image", {});
         i += link[0].length;
         continue;
       }
-      if (text.startsWith("***", i)) {
-        const end = text.indexOf("***", i + 3);
-        if (end > i + 3) {
-          push(text.slice(i + 3, end), { bold: true, italic: true });
-          i = end + 3;
-          continue;
+      if (depth < 4) {
+        if (text.startsWith("***", i)) {
+          const end = text.indexOf("***", i + 3);
+          if (end > i + 3) {
+            pushNested(text.slice(i + 3, end), { bold: true, italic: true });
+            i = end + 3;
+            continue;
+          }
         }
-      }
-      if (text.startsWith("**", i) || text.startsWith("__", i)) {
-        const mark = text.slice(i, i + 2);
-        const end = text.indexOf(mark, i + 2);
-        if (end > i + 2) {
-          push(text.slice(i + 2, end), { bold: true });
-          i = end + 2;
-          continue;
+        if (text.startsWith("**", i) || text.startsWith("__", i)) {
+          const mark = text.slice(i, i + 2);
+          const end = text.indexOf(mark, i + 2);
+          if (end > i + 2) {
+            pushNested(text.slice(i + 2, end), { bold: true });
+            i = end + 2;
+            continue;
+          }
         }
-      }
-      if (text.startsWith("~~", i)) {
-        const end = text.indexOf("~~", i + 2);
-        if (end > i + 2) {
-          push(text.slice(i + 2, end), { strike: true });
-          i = end + 2;
-          continue;
+        if (text.startsWith("~~", i)) {
+          const end = text.indexOf("~~", i + 2);
+          if (end > i + 2) {
+            pushNested(text.slice(i + 2, end), { strike: true });
+            i = end + 2;
+            continue;
+          }
         }
       }
       if (text[i] === "`") {
@@ -1359,11 +1398,13 @@ ${document.documentElement.outerHTML}`;
           continue;
         }
       }
-      if ((text[i] === "*" || text[i] === "_") && (i === 0 || /\s/.test(text[i - 1]))) {
+      if (depth < 4 && (text[i] === "*" || text[i] === "_")) {
         const mark = text[i];
+        const prev = i === 0 ? "" : text[i - 1];
+        const opensWord = mark === "*" ? true : !/[\w_]/.test(prev);
         const end = text.indexOf(mark, i + 1);
-        if (end > i + 1 && !/\s/.test(text[i + 1])) {
-          push(text.slice(i + 1, end), { italic: true });
+        if (opensWord && !/\s/.test(text[i + 1] || "") && end > i + 1) {
+          pushNested(text.slice(i + 1, end), { italic: true });
           i = end + 1;
           continue;
         }
@@ -1430,14 +1471,16 @@ ${document.documentElement.outerHTML}`;
       } else if (block.type === "table") {
         out.push(tableXml(block));
       } else if (block.type === "list") {
+        const start = block.ordered ? block.start || 1 : 1;
         block.items.forEach((item, index) => {
-          const marker = block.ordered ? `${index + 1}. ` : "\u2022 ";
+          const marker = block.ordered ? `${start + index}. ` : "\u2022 ";
           const indent = 360 + item.indent * 360;
           const prefix = `<w:r><w:t xml:space="preserve">${xmlEscape(marker)}</w:t></w:r>`;
           out.push(paragraph(prefix + runsXml(item.text), { indent }));
         });
       }
     }
+    if (!out.length || out[out.length - 1].startsWith("<w:tbl>")) out.push(paragraph(""));
     return out.join("");
   }
   var CRC_TABLE = (() => {
@@ -1577,7 +1620,7 @@ ${document.documentElement.outerHTML}`;
 
   // version-a/js/exporters.js
   function slugify(title) {
-    const slug = String(title || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    const slug = String(title || "").toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
     return slug || "untitled";
   }
   function exportMarkdown(doc) {
@@ -1713,11 +1756,11 @@ ${body}
     return state2.docs.find((doc) => doc.id === state2.activeId) || state2.docs[0];
   }
   function countWords(text) {
-    const trimmed = String(text || "").trim();
+    const trimmed = markdownToText(text).trim();
     return trimmed ? trimmed.split(/\s+/).length : 0;
   }
   function readingMinutes(words) {
-    return words ? Math.max(1, Math.round(words / 200)) : 0;
+    return words ? Math.max(1, Math.ceil(words / 200)) : 0;
   }
 
   // version-a/js/main.js
@@ -1846,7 +1889,11 @@ ${body}
         modal.querySelector("[data-delete-cancel]")?.addEventListener("click", close);
         modal.querySelector("[data-delete-confirm]")?.addEventListener("click", () => {
           state.docs = state.docs.filter((item) => item.id !== id);
-          if (!state.docs.length) state = defaultState();
+          if (!state.docs.length) {
+            const settings = state.settings;
+            state = defaultState();
+            state.settings = settings;
+          }
           if (!state.docs.some((item) => item.id === state.activeId)) state.activeId = state.docs[0].id;
           flushSave();
           renderAll();

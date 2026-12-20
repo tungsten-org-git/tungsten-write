@@ -1,5 +1,5 @@
 // Tungsten Write service worker: offline app shell.
-const CACHE_VERSION = 'tungsten-write-v1.0.1';
+const CACHE_VERSION = 'tungsten-write-v1.0.2';
 const APP_SHELL = [
   './',
   './index.html',

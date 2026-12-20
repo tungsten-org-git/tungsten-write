@@ -8,7 +8,7 @@ export function slugify(title) {
   const slug = String(title || '')
     .toLowerCase()
     .trim()
-    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '');
   return slug || 'untitled';
 }

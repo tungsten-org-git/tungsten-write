@@ -17,27 +17,45 @@ function safeUrl(url) {
   return '#';
 }
 
+/** Inline emphasis on escaped text. Links and code are already stashed as tokens. */
+function renderEmphasis(text) {
+  const tokens = [];
+  const stash = (html) => {
+    tokens.push(html);
+    return `\u0001${tokens.length - 1}\u0001`;
+  };
+  let out = String(text ?? '');
+  out = out.replace(/\*\*\*(?!\s)([^*]+?)\*\*\*/g, (_, inner) => stash(`<strong><em>${renderEmphasis(inner)}</em></strong>`));
+  out = out.replace(/\*\*((?:(?!\*\*)[\s\S])+?)\*\*/g, (_, inner) => stash(`<strong>${renderEmphasis(inner)}</strong>`));
+  out = out.replace(/__((?:(?!__)[\s\S])+?)__/g, (_, inner) => stash(`<strong>${renderEmphasis(inner)}</strong>`));
+  out = out.replace(/(^|[^*])\*([^*\n]+?)\*/g, (_, pre, inner) => pre + stash(`<em>${renderEmphasis(inner)}</em>`));
+  out = out.replace(/(^|[^_\w])_([^_\n]+?)_/g, (_, pre, inner) => pre + stash(`<em>${renderEmphasis(inner)}</em>`));
+  out = out.replace(/~~([^~]+?)~~/g, (_, inner) => stash(`<del>${renderEmphasis(inner)}</del>`));
+  return out.replace(/\u0001(\d+)\u0001/g, (match, index) => (tokens[Number(index)] !== undefined ? tokens[Number(index)] : match));
+}
+
 /** Inline Markdown -> HTML. Input is escaped before any tags are added. */
 export function renderInline(source) {
   const codeSpans = [];
+  const linkTokens = [];
   let text = escapeHtml(source).replace(/`([^`]+)`/g, (_, code) => {
     codeSpans.push(code);
     return `\u0000${codeSpans.length - 1}\u0000`;
   });
 
+  const stashLink = (html) => {
+    linkTokens.push(html);
+    return `\u0002${linkTokens.length - 1}\u0002`;
+  };
   text = text.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, alt, url) =>
-    `<img src="${safeUrl(url)}" alt="${alt}" loading="lazy">`
+    stashLink(`<img src="${safeUrl(url)}" alt="${alt.replace(/\u0000\d+\u0000/g, '')}" loading="lazy">`)
   );
   text = text.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, label, url) =>
-    `<a href="${safeUrl(url)}" target="_blank" rel="noopener">${label}</a>`
+    stashLink(`<a href="${safeUrl(url)}" target="_blank" rel="noopener">${renderEmphasis(label)}</a>`)
   );
-  text = text.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
-  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  text = text.replace(/__([^_]+)__/g, '<strong>$1</strong>');
-  text = text.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
-  text = text.replace(/(^|[^_\w])_([^_\n]+)_/g, '$1<em>$2</em>');
-  text = text.replace(/~~([^~]+)~~/g, '<del>$1</del>');
-  text = text.replace(/\u0000(\d+)\u0000/g, (_, index) => `<code>${codeSpans[Number(index)]}</code>`);
+  text = renderEmphasis(text);
+  text = text.replace(/\u0002(\d+)\u0002/g, (match, index) => (linkTokens[Number(index)] !== undefined ? linkTokens[Number(index)] : match));
+  text = text.replace(/\u0000(\d+)\u0000/g, (match, index) => (codeSpans[Number(index)] !== undefined ? `<code>${codeSpans[Number(index)]}</code>` : match));
   return text;
 }
 
@@ -150,10 +168,16 @@ export function parseBlocks(markdown) {
     }
 
     if (LIST_RE.test(line)) {
+      const first = line.match(LIST_RE);
+      const ordered = /^\d/.test(first[2]);
+      const start = ordered ? (parseInt(first[2], 10) || 1) : 1;
       const items = [];
       while (index < lines.length && LIST_RE.test(lines[index])) {
         const match = lines[index].match(LIST_RE);
-        const indent = Math.min(3, Math.floor(match[1].replace(/\t/g, '  ').length / 2));
+        const indentChars = Math.floor(match[1].replace(/\t/g, '  ').length / 2);
+        // A top-level switch between bullet and number markers starts a new list.
+        if (items.length && indentChars === 0 && /^\d/.test(match[2]) !== ordered) break;
+        const indent = Math.min(3, indentChars);
         let text = match[3];
         let checked = null;
         const task = text.match(/^\[([ xX])\]\s+(.*)$/);
@@ -164,7 +188,7 @@ export function parseBlocks(markdown) {
         items.push({ text, indent, checked });
         index += 1;
       }
-      blocks.push({ type: 'list', ordered: /\d/.test(line.trim()[0]), items });
+      blocks.push({ type: 'list', ordered, start, items });
       continue;
     }
 
@@ -190,6 +214,7 @@ function renderTable(block) {
 
 function renderList(block) {
   const tag = block.ordered ? 'ol' : 'ul';
+  const startAttr = block.ordered && block.start > 1 ? ` start="${block.start}"` : '';
   const items = block.items.map((item) => {
     const indent = item.indent ? ` style="margin-left:${item.indent * 1.2}rem"` : '';
     if (item.checked !== null) {
@@ -197,7 +222,26 @@ function renderList(block) {
     }
     return `<li${indent}>${renderInline(item.text)}</li>`;
   }).join('');
-  return `<${tag}>${items}</${tag}>`;
+  return `<${tag}${startAttr}>${items}</${tag}>`;
+}
+
+function stripInline(text) {
+  return String(text || '')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[*_~]+/g, '');
+}
+
+/** Plain text of a Markdown document, for word counts. */
+export function markdownToText(markdown) {
+  return parseBlocks(markdown).map((block) => {
+    if (block.type === 'heading' || block.type === 'paragraph' || block.type === 'quote') return stripInline(block.text);
+    if (block.type === 'code') return block.text;
+    if (block.type === 'list') return block.items.map((item) => stripInline(item.text)).join('\n');
+    if (block.type === 'table') return [block.header, ...block.rows].flat().map(stripInline).join(' ');
+    return '';
+  }).filter((text) => text.trim()).join('\n');
 }
 
 /** Render Markdown to safe HTML for the preview pane. */

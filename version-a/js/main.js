@@ -165,7 +165,11 @@ function deleteDocument(id) {
       modal.querySelector('[data-delete-cancel]')?.addEventListener('click', close);
       modal.querySelector('[data-delete-confirm]')?.addEventListener('click', () => {
         state.docs = state.docs.filter((item) => item.id !== id);
-        if (!state.docs.length) state = defaultState();
+        if (!state.docs.length) {
+          const settings = state.settings;
+          state = defaultState();
+          state.settings = settings;
+        }
         if (!state.docs.some((item) => item.id === state.activeId)) state.activeId = state.docs[0].id;
         flushSave();
         renderAll();

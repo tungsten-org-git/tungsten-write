@@ -1,5 +1,7 @@
 // Local document store for Tungsten Write. One localStorage key, instant saves.
 
+import { markdownToText } from './markdown.js';
+
 export const STORAGE_KEY = 'tungsten-write.v1';
 
 export function createId() {
@@ -84,10 +86,10 @@ export function activeDoc(state) {
 }
 
 export function countWords(text) {
-  const trimmed = String(text || '').trim();
+  const trimmed = markdownToText(text).trim();
   return trimmed ? trimmed.split(/\s+/).length : 0;
 }
 
 export function readingMinutes(words) {
-  return words ? Math.max(1, Math.round(words / 200)) : 0;
+  return words ? Math.max(1, Math.ceil(words / 200)) : 0;
 }
