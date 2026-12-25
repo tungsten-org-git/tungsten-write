@@ -11,6 +11,8 @@ import {
 } from './shell.js';
 import { exportDocx, exportHtml, exportMarkdown, exportPdf } from './exporters.js';
 import { renderMarkdown } from './markdown.js';
+import './install.js';
+import { trackEvent, trackPageView } from './metrics.js';
 import {
   activeDoc,
   countWords,
@@ -268,6 +270,8 @@ function wireEvents() {
           exportPdf();
           toast('Print dialog opened. Choose “Save as PDF”.');
         }
+        window.dispatchEvent(new Event('tungsten:task-done'));
+        trackEvent('task_done');
       } catch (error) {
         toast(error?.message || 'Could not export this document.');
       }
@@ -297,6 +301,7 @@ function wireEvents() {
 }
 
 function boot() {
+  trackPageView();
   if (focusMode) document.body.classList.add('focus-mode');
   initShell({
     themeKey: 'write.theme',

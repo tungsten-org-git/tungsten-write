@@ -1,5 +1,5 @@
 // Tungsten Write service worker: offline app shell.
-const CACHE_VERSION = 'tungsten-write-v1.0.2';
+const CACHE_VERSION = 'tungsten-write-v1.0.3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -17,7 +17,9 @@ const APP_SHELL = [
   './js/shell.js',
   './js/storage.js',
   './icons/favicon.svg',
-  './icons/icon.svg'
+  './icons/icon.svg',
+  './js/metrics.js',
+  './js/install.js'
 ];
 
 self.addEventListener('install', (event) => {

@@ -11,11 +11,13 @@ short_description: Markdown editor with live preview and offline export
 
 # Tungsten Write
 
-A lightweight, browser-only Markdown editor with a live rich preview, instant local autosave and zero-dependency exporters. No account, no backend, no network calls.
+A lightweight, browser-only Markdown editor with a live rich preview, instant local autosave and zero-dependency exporters. No account and no backend. One anonymous page-open count goes to our suite counter (no cookies, no IDs); editing and exporting never touch the network.
 
 - **Live (Version A, PWA):** https://tungsten-org-tungsten-write.static.hf.space/
+- **Suite site (same app):** https://tungsten-suite-p2h5ie.freebuff.site/write/
 - **Focus mode:** https://tungsten-org-tungsten-write.static.hf.space/?mode=focus
-- **Single-file offline build (Version B):** [`version-b/tungsten-write.html`](version-b/tungsten-write.html) — about 101 KB, under the 500 KB budget. Open from `file://`, no network needed.
+- **Guide:** [Offline Markdown editor](https://tungsten-suite-p2h5ie.freebuff.site/guides/offline-markdown-editor)
+- **Single-file offline build (Version B):** [`version-b/tungsten-write.html`](version-b/tungsten-write.html) — about 106 KB, under the 500 KB budget. Open from `file://`, no network needed.
 
 ## Features
 
@@ -33,7 +35,7 @@ A lightweight, browser-only Markdown editor with a live rich preview, instant lo
 
 ## Keep a backup
 
-Your documents live in this browser's `localStorage`. Clearing browser cache or site data wipes them. Use **Settings → Export JSON** regularly to save a backup file you can import later or on another device.
+Your documents live in this browser's `localStorage`. Clearing browser cache or site data wipes them. Use **Settings → Export JSON** regularly to save a backup file you can import later or on another device. On the suite site, the landing page can also export and import all apps' data in one file.
 
 ## Backup contract
 

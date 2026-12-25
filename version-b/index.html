@@ -3,8 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tungsten Write — Markdown editor, offline</title>
-  <meta name="description" content="Tungsten Write is a lightweight, browser-only Markdown editor with live preview, instant local autosave, focus mode and zero-dependency .md, .html, .pdf and .docx export." />
+  <title>Tungsten Write — Offline Markdown editor with live preview</title>
+  <meta name="description" content="Tungsten Write is a lightweight, browser-only Markdown editor with live preview, instant local autosave, focus mode and zero-dependency .md, .html, .pdf and .docx export. No account, no backend." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Tungsten Write" />
+  <meta property="og:title" content="Tungsten Write — Offline Markdown editor" />
+  <meta property="og:description" content="Write Markdown in your browser with live preview, autosave and export to .md, .html, print-ready PDF and lightweight DOCX. No account, no backend." />
+  <meta property="og:url" content="https://tungsten-suite-p2h5ie.freebuff.site/write/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:site" content="@TungstenFern" />
+  <meta name="twitter:title" content="Tungsten Write — Offline Markdown editor" />
   <meta name="theme-color" content="#f2eee5" />
   <script>
     try {
@@ -1682,6 +1690,104 @@ ${body}
     return name;
   }
 
+  // version-a/js/install.js
+  (function() {
+    if (window.__TUNGSTEN_SINGLE_FILE__ || window.__OPENPOLYGLOT_SINGLE_FILE__) return;
+    if (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches) return;
+    let deferred = null;
+    let taskDone = false;
+    let dismissed = false;
+    function show() {
+      if (!deferred || dismissed || document.getElementById("tungsten-install")) return;
+      const bar = document.createElement("div");
+      bar.id = "tungsten-install";
+      bar.setAttribute("role", "status");
+      bar.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 24px);padding:10px 14px;border-radius:12px;background:#111b2d;color:#e7edf6;border:1px solid #26374f;box-shadow:0 8px 24px rgba(0,0,0,.35);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+      const text = document.createElement("span");
+      text.textContent = "Install this app for quick access?";
+      const install = document.createElement("button");
+      install.type = "button";
+      install.textContent = "Install";
+      install.style.cssText = "padding:6px 12px;border-radius:8px;border:0;background:#38bdf8;color:#06202d;font:inherit;font-weight:600;cursor:pointer";
+      const later = document.createElement("button");
+      later.type = "button";
+      later.textContent = "Not now";
+      later.style.cssText = "padding:6px 10px;border-radius:8px;border:1px solid #26374f;background:transparent;color:#e7edf6;font:inherit;cursor:pointer";
+      install.addEventListener("click", async () => {
+        bar.remove();
+        if (!deferred) return;
+        try {
+          deferred.prompt();
+          await deferred.userChoice;
+        } catch (error) {
+        }
+        deferred = null;
+      });
+      later.addEventListener("click", () => {
+        dismissed = true;
+        bar.remove();
+      });
+      bar.append(text, install, later);
+      document.body.appendChild(bar);
+    }
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferred = event;
+      if (taskDone) show();
+    });
+    window.addEventListener("tungsten:task-done", () => {
+      taskDone = true;
+      if (deferred) show();
+    });
+    window.addEventListener("appinstalled", () => {
+      dismissed = true;
+      const bar = document.getElementById("tungsten-install");
+      if (bar) bar.remove();
+    });
+  })();
+
+  // version-a/js/metrics.js
+  var ENDPOINT = "https://tungsten-suite-p2h5ie.freebuff.site/api/event";
+  var APP = "write";
+  var VISIT_KEY = "tungsten:last-visit-day";
+  function dayKey(date = /* @__PURE__ */ new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+  function isSingleFile() {
+    return Boolean(window.__TUNGSTEN_SINGLE_FILE__ || window.__OPENPOLYGLOT_SINGLE_FILE__);
+  }
+  function trackEvent(event) {
+    try {
+      if (isSingleFile()) return;
+      if (!/^https?:$/.test(location.protocol)) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      const body = JSON.stringify({ app: APP, event: String(event) });
+      if (typeof navigator.sendBeacon === "function" && navigator.sendBeacon(ENDPOINT, body)) return;
+      fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "content-type": "text/plain;charset=UTF-8" },
+        body,
+        keepalive: true
+      }).catch(() => {
+      });
+    } catch (error) {
+    }
+  }
+  function trackPageView() {
+    const today = dayKey();
+    let previous = null;
+    try {
+      previous = localStorage.getItem(VISIT_KEY);
+      localStorage.setItem(VISIT_KEY, today);
+    } catch (error) {
+    }
+    trackEvent("page_view");
+    if (previous && previous !== today) trackEvent("return_visit");
+  }
+
   // version-a/js/storage.js
   var STORAGE_KEY = "tungsten-write.v1";
   function createId() {
@@ -1983,6 +2089,8 @@ ${body}
             exportPdf();
             toast("Print dialog opened. Choose \u201CSave as PDF\u201D.");
           }
+          window.dispatchEvent(new Event("tungsten:task-done"));
+          trackEvent("task_done");
         } catch (error) {
           toast(error?.message || "Could not export this document.");
         }
@@ -2008,6 +2116,7 @@ ${body}
     });
   }
   function boot() {
+    trackPageView();
     if (focusMode) document.body.classList.add("focus-mode");
     initShell({
       themeKey: "write.theme",
