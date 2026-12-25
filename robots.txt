@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://tungsten-suite-p2h5ie.freebuff.site/write/sitemap.xml
+Sitemap: https://tungsten-suite.tungsten-org.workers.dev/write/sitemap.xml

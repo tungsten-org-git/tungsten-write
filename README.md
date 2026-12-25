@@ -14,9 +14,9 @@ short_description: Markdown editor with live preview and offline export
 A lightweight, browser-only Markdown editor with a live rich preview, instant local autosave and zero-dependency exporters. No account and no backend. One anonymous page-open count goes to our suite counter (no cookies, no IDs); editing and exporting never touch the network.
 
 - **Live (Version A, PWA):** https://tungsten-org-tungsten-write.static.hf.space/
-- **Suite site (same app):** https://tungsten-suite-p2h5ie.freebuff.site/write/
+- **Suite site (same app):** https://tungsten-suite.tungsten-org.workers.dev/write/
 - **Focus mode:** https://tungsten-org-tungsten-write.static.hf.space/?mode=focus
-- **Guide:** [Offline Markdown editor](https://tungsten-suite-p2h5ie.freebuff.site/guides/offline-markdown-editor)
+- **Guide:** [Offline Markdown editor](https://tungsten-suite.tungsten-org.workers.dev/guides/offline-markdown-editor)
 - **Single-file offline build (Version B):** [`version-b/tungsten-write.html`](version-b/tungsten-write.html) — about 106 KB, under the 500 KB budget. Open from `file://`, no network needed.
 
 ## Features
